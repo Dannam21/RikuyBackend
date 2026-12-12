@@ -1,0 +1,75 @@
+# Python y pruebas
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.pytest_tmp_*/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Variables de entorno
+.env
+.env.*
+.envrc
+*.env
+!/.env.example
+
+# Configuracion local
+/.firebaserc
+/.firebase/
+/.codex/config.toml
+/.vscode/
+/.idea/
+*.local.json
+*.local.toml
+*.local.yaml
+*.local.yml
+.DS_Store
+Thumbs.db
+
+# Credenciales y claves
+credentials/
+secrets/
+*service-account*.json
+*service_account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+application_default_credentials.json
+client_secret*.json
+gemini-api-key*
+gemini_api_key*
+firebase-token*
+.npmrc
+.pypirc
+.netrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+
+# Temporales y respaldos
+temp/
+tmp/
+*.tmp
+*.log
+*.log.*
+*.bak
+*.bak.*
+*.backup
+backups/
+*.zip
+/versiones/
+
+# Datos y multimedia privada
+/data/private/
+/media/private/
+/tests/fixtures/private/
+uploads/
