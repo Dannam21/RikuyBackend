@@ -382,7 +382,7 @@ def test_published_openapi_contract_and_cors(local_api):
     schema = client.get("/openapi.json").json()
     paths = schema["paths"]
     operations = [operation for path, methods in paths.items() if path.startswith("/api/") for operation in methods.values()]
-    assert len(operations) == 30  # 23 Bloque 02 + complete + 3 orientación/distritos + analyze, verify, live
+    assert len(operations) == 45  # 30 anteriores + 15 de Comunidad
     assert all({"FirebaseIDToken": []} in operation["security"] for operation in operations)
     assert all("422" in operation["responses"] for operation in operations)
     assert client.get("/docs").status_code == 200

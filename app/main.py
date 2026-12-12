@@ -16,6 +16,8 @@ from app.core.errors import ErrorResponse
 from app.core.firebase import FirebaseInitializationError, FirebaseRuntime
 from app.infrastructure.gemini.client import GeminiClient
 from app.modules.analysis.router import router as analysis_router
+from app.modules.community.moderation import GemmaModerator
+from app.modules.community.router import router as community_router
 from app.modules.consents.router import router as consents_router
 from app.modules.live.router import router as live_router
 from app.modules.guidance.model import GemmaModel
@@ -63,6 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.guidance_model = GemmaModel(settings) if settings.guidance_model_enabled else None
     app.state.gemini = GeminiClient(settings) if settings.gemini_enabled else None
+    app.state.community_moderator = GemmaModerator(settings) if settings.community_moderation_enabled else None
 
     media_body_limit = (settings.gemini_max_total_image_bytes * 4) // 3 + 65_536
     default_body_limit = 1_048_576
@@ -128,7 +131,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         },
     )
     for router in (users_router, homes_router, rooms_router, location_router, consents_router, inspections_router,
-                   analysis_router, live_router, guidance_router):
+                   analysis_router, live_router, guidance_router, community_router):
         api.include_router(router)
     app.include_router(api)
 

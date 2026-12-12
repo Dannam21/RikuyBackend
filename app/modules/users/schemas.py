@@ -13,7 +13,7 @@ class ProfileInput(InputModel):
 class UserProfile(BaseModel):
     uid: str
     display_name: Name
-    role: Literal["resident", "health_promoter", "admin"]
+    role: Literal["resident", "health_promoter", "municipal", "admin"]
     status: Literal["active", "disabled"]
     created_at: datetime
     updated_at: datetime

@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     guidance_model_timeout_seconds: float = Field(default=20.0, gt=0, le=60)
     guidance_model_max_concurrency: int = Field(default=4, ge=1, le=32)
 
+    community_moderation_enabled: bool = False
+    community_moderation_model: str = Field(default="gemma-4-26b-a4b-it", pattern=MODEL_PATTERN)
+    community_moderation_timeout_seconds: float = Field(default=20.0, gt=0, le=60)
+
     gemini_enabled: bool = False
     gemini_api_key: SecretStr | None = None
     gemini_model_image: str = Field(default="gemini-3.8-flash", pattern=MODEL_PATTERN)
@@ -69,6 +73,8 @@ class Settings(BaseSettings):
         def present(key: SecretStr | None) -> bool:
             return bool(key and key.get_secret_value().strip())
 
+        if self.community_moderation_enabled and not present(self.guidance_key):
+            raise ValueError("COMMUNITY_MODERATION_ENABLED requiere GUIDANCE_MODEL_API_KEY o GEMINI_API_KEY")
         if self.guidance_model_enabled and not present(self.guidance_key):
             raise ValueError("GUIDANCE_MODEL_ENABLED requiere GUIDANCE_MODEL_API_KEY o GEMINI_API_KEY")
         if self.gemini_enabled and not present(self.gemini_api_key):

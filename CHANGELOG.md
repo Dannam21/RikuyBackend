@@ -1,5 +1,36 @@
 # Registro de cambios
 
+## 0.5.0 — Comunidad Rikuy
+
+### Rutas nuevas (todas privadas)
+
+| Ruta | Éxito | Errores propios |
+| --- | --- | --- |
+| `GET /api/community/posts` | 200 página de `Post` | 422 `invalid_ubigeo` |
+| `POST /api/community/posts` | 201 `Post` (`published` o `pending`) | 404 `profile_not_found`, 422 `content_not_allowed`, 429 `rate_limited` |
+| `POST /api/community/posts/{id}/like` | 200 `{likes, liked}` | 404 `post_not_found` |
+| `DELETE /api/community/posts/{id}` | 204 | 403 `not_author`, 404 `post_not_found` |
+| `GET`/`POST /api/community/posts/{id}/comments` | 200 / 201 `Comment` | 404 `post_not_found`, 422 `content_not_allowed`, 429 `rate_limited` |
+| `DELETE /api/community/comments/{id}` | 204 | 403 `not_author`, 404 `comment_not_found` |
+| `GET /api/community/notices?ubigeo=` | 200 `Notice[]` | 422 `invalid_ubigeo` |
+| `POST /api/community/notices` | 201 `Notice` | 403 `forbidden_role`/`forbidden_district` |
+| `GET /api/community/stats` | 200 cifras (por distrito, < 5 = `null`) | 422 `invalid_ubigeo` |
+| `POST /api/community/impact` | 204 | 422 `invalid_request` |
+| `POST /api/community/join`, `GET /api/community/me` | 200 `Membership` | 404 `profile_not_found` |
+| `GET /api/community/moderation` | 200 cola de pendientes | 403 `forbidden_role`/`forbidden_district` |
+| `POST /api/community/moderation/{post\|comment}/{id}` | 204 | 403, 404 `item_not_found` |
+
+### Qué se implementó
+
+- Moderación en tres capas: reglas fijas, Gemma (`COMMUNITY_MODERATION_ENABLED`, `COMMUNITY_MODERATION_MODEL=gemma-4-26b-a4b-it`) que ignora las partes de razonamiento (`thought`), y revisión de autoridades por distrito.
+- Rol nuevo `municipal` en `UserProfile`, con `municipal_ubigeo` en el documento del perfil (se asigna a mano en Firestore).
+- Cifras agregadas en `community_stats/{ubigeo|global}`, actualizadas en transacción; supresión de celdas pequeñas (< 5) por distrito.
+- Índices nuevos en `firestore.indexes.json` para publicaciones, comentarios y avisos.
+
+### Pruebas
+
+`tests/test_community.py`: 16 pruebas (crear y listar sin datos privados, like que alterna, solo el autor borra, 5 casos de rechazo, `health_note` en revisión, Gemma no útil o sin respuesta → revisión, cola y revisión por distrito, comentarios moderados, avisos solo con rol municipal de su distrito, supresión < 5, límite diario, parseo del veredicto). Suite completa: 154 aprobadas, 1 omitida (emulador de Firestore).
+
 ## 0.4.0 — Bloques 03 y 04, cierre de 03A y pendientes del Bloque 02
 
 ### Rutas nuevas y códigos de error

@@ -62,6 +62,21 @@ Envía cuerpos en JSON. Los campos de entrada son los que figuran en esta tabla 
 | `POST /api/inspections/{inspection_id}/verify` | `{before_image_base64, after_image_base64, mime_type}` | 200 `VerificationResponse` |
 | `POST /api/live/session` | `{inspection_id}` | 200 `LiveSession` |
 | `GET /api/dengue/districts` | `query` de 2 a 50 caracteres | 200 lista de hasta 20 `DistrictMatch` |
+| `GET /api/community/posts` | `kind=tip\|post`, `ubigeo?`, `limit?`, `cursor?` | 200 `{items: Post[], next_cursor}`, las más nuevas primero. Incluye arriba las propias en revisión |
+| `POST /api/community/posts` | `{kind, title?: 3-80, text: 3-500, ubigeo?}` | 201 `Post` con `status` `published` o `pending` |
+| `POST /api/community/posts/{id}/like` | — | 200 `{likes, liked}` (alterna; uno por persona) |
+| `DELETE /api/community/posts/{id}` | — | 204, solo el autor (403 `not_author`) |
+| `GET /api/community/posts/{id}/comments` | — | 200 `Comment[]` publicados y los propios en revisión |
+| `POST /api/community/posts/{id}/comments` | `{text: 3-300}` | 201 `Comment` (misma moderación) |
+| `DELETE /api/community/comments/{id}` | — | 204, solo el autor |
+| `GET /api/community/notices` | `ubigeo` | 200 `Notice[]` vigentes, por fecha |
+| `POST /api/community/notices` | `{ubigeo, type: cleanup\|fumigation\|brigade\|other, date, sector: ≤60, text: ≤300}` | 201 `Notice`. Rol `municipal` de ese distrito o `admin`; si no, 403 `forbidden_role`/`forbidden_district` |
+| `GET /api/community/stats` | `ubigeo?` | 200 `{members, posts, homes_with_clean_room, criaderos_eliminados, updated_at}`. Por distrito, valores < 5 = `null` |
+| `POST /api/community/impact` | `{ubigeo?, criaderos_delta: 0-20, clean_rooms: 0-20}` | 204. Solo números; tope diario de 40 criaderos por persona |
+| `POST /api/community/join` | `{ubigeo?}` | 200 `Membership` |
+| `GET /api/community/me` | — | 200 `{member, role, can_moderate, moderation_ubigeo}` |
+| `GET /api/community/moderation` | `ubigeo?` | 200 `{items: PendingItem[]}`. Solo `municipal` (su distrito) o `admin` |
+| `POST /api/community/moderation/{post\|comment}/{id}` | `{decision: approve\|reject}` | 204 |
 
 Una página tiene forma `{"items":[],"next_cursor":null}`. `limit` admite de 1 a 50 y vale 20 por defecto. Conserva el tamaño y la ruta en la siguiente solicitud, por ejemplo `GET /api/homes?limit=20&cursor=<next_cursor>`. Cuando `next_cursor` es `null` se llegó al final. El orden es por identificador ascendente.
 
@@ -255,3 +270,43 @@ Errores:
 ```
 
 Devuelve hasta 20 coincidencias: primero los distritos que empiezan con el texto, luego los que lo contienen y al final las coincidencias por provincia o departamento. La búsqueda ignora tildes. Es privada, como el resto de `/api` (`SECURITY.md`).
+
+## Comunidad (moderación con Gemma y autoridades)
+
+Todas las rutas son privadas. Nunca devuelven `uid`, correo ni ubicación: solo `author_alias` (el `display_name`).
+
+**Moderación de publicaciones y comentarios:**
+1. Reglas fijas: medicamentos, dosis, enlaces, correos o teléfonos → 422 `content_not_allowed`.
+2. Síntomas, remedios, repelentes "naturales", cura o tratamiento → `flags: ["health_note"]` y `status: "pending"`.
+3. Gemma (`COMMUNITY_MODERATION_MODEL`, por defecto `gemma-4-26b-a4b-it`) decide si sirve a la comunidad. Si sirve y no tiene marca → `published`; si no sirve o el modelo no responde → `pending`.
+4. Las autoridades (`role: "municipal"` con `municipal_ubigeo`, o `admin`) revisan la cola con `GET /api/community/moderation` y aprueban o rechazan.
+5. Límites: 10 publicaciones y 30 comentarios por persona al día → 429 `rate_limited`.
+
+Ejemplos:
+
+```json
+// POST /api/community/posts → 201
+{"id": "fffe2b6c3e8a91d07c1f3a9e2b4d5c6a", "kind": "tip", "title": "Vacía los platos de las macetas",
+ "text": "Cada semana, para que no críen zancudos.", "author_alias": "Danna", "created_at": "2026-12-12T21:00:00Z",
+ "likes": 0, "liked_by_me": false, "comments": 0, "flags": [], "status": "published", "mine": true}
+
+// POST /api/community/posts/{id}/like → 200
+{"likes": 1, "liked": true}
+
+// GET /api/community/notices?ubigeo=150132 → 200
+[{"id": "fffe2b6c...", "ubigeo": "150132", "type": "cleanup", "date": "2026-12-19", "sector": "Sector 2",
+  "text": "Saquen sus inservibles a la puerta desde las 7 a. m.", "author_alias": "Municipalidad SJL",
+  "created_at": "2026-12-12T21:00:00Z"}]
+
+// GET /api/community/stats?ubigeo=150132 → 200 (valores < 5 suprimidos)
+{"members": 12, "posts": 7, "homes_with_clean_room": null, "criaderos_eliminados": 31, "updated_at": "2026-12-12T21:00:00Z"}
+
+// GET /api/community/moderation → 200
+{"items": [{"id": "fffe2b6c...", "type": "post", "kind": "post", "title": null, "text": "La citronela es un repelente natural",
+  "author_alias": "Vecino", "created_at": "2026-12-12T21:00:00Z", "flags": ["health_note"], "ubigeo": "150132",
+  "ai_reason": "Habla de salud o remedios: lo revisan las autoridades."}]}
+```
+
+**Firestore:** `community_posts/{id}` (+ `likes/{uid}`), `community_comments/{id}`, `community_notices/{id}`,
+`community_stats/{ubigeo|global}`, `community_members/{uid}`. Los ids ordenan de la más nueva a la más antigua.
+Las reglas siguen negando el acceso directo de clientes.
