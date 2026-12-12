@@ -1,12 +1,98 @@
 # Registro de cambios
 
-## 0.4.0 — Bloque 03, análisis multimodal
+## 0.4.0 — Bloques 03 y 04, cierre de 03A y pendientes del Bloque 02
 
-- Se integró `google-genai==3.9.0` y se añadieron diagnósticos offline y sondas remotas opcionales. El catálogo oficial documenta `gemini-3.8-flash` para fotos y video estructurados y confirma `gemini-4-live` para sesiones Live. Los scripts remotos requieren configuración y autorización de cuota.
-- Se implementaron carga multipart acotada, normalización de fotos sin EXIF, video MP4 silencioso en memoria, base de conocimiento oficial, cuatro clasificaciones, deduplicación, persistencia atómica y resumen. El servidor solo envía sus propias muestras sintéticas. `GEMINI_PRIVATE_MEDIA_ALLOWED` debe quedar en `false`.
-- Con Python 3.14.3 y Pytest 9.0.3 se obtuvieron 120 pruebas aprobadas y 1 omitida por falta de emulador, sin advertencias. Se verificaron decodificación y recodificación con Pillow y PyAV, serialización del SDK sobre transporte simulado, revocación, exclusión concurrente, validación de salidas y ausencia de persistencia parcial. `pip check` y ambos diagnósticos offline pasaron.
-- Con Gemini y Firebase deshabilitados, Uvicorn respondió HTTP 200 en `/`, `/health`, `/ready`, `/docs` y `/openapi.json`. Las rutas privadas comprobadas devolvieron 401 sin token. La sonda indicó Firestore deshabilitado.
-- Quedan pendientes Firebase real, emulador de Firestore, disponibilidad de la clave en el proyecto, generación real de fotos y video, sesión Live y revisión de privacidad para multimedia privada. La sesión local carecía de `.env` y el diagnóstico informó ausencia de clave. No se realizaron peticiones a Gemini ni cambios externos.
+### Rutas nuevas y códigos de error
+
+| Ruta | Éxito | Errores propios |
+| --- | --- | --- |
+| `POST /api/inspections/{id}/analyze` | 200 `AnalysisResponse` | 403 `consent_required`/`consent_changed`, 404 `inspection_not_found`, 409 `invalid_inspection_transition`/`invalid_inspection_mode`, 413 `image_too_large`, 415 `unsupported_media`, 502 `analysis_failed`, 503 `media_processing_disabled` |
+| `POST /api/inspections/{id}/verify` | 200 `VerificationResponse` | Los mismos que `analyze` |
+| `POST /api/inspections/{id}/complete` | 200 `Inspection` en `completed` | 404 `inspection_not_found`, 409 `invalid_inspection_transition`, 422 `invalid_request` |
+| `POST /api/live/session` | 200 `{token, model, expires_at}` | 403 `consent_required`/`consent_changed`, 404 `inspection_not_found`, 409 `invalid_inspection_transition`/`invalid_inspection_mode`, 503 `live_unavailable` |
+| `GET /api/dengue/districts?query=` | 200 hasta 20 distritos | 401, 422 `invalid_request` |
+| `POST`/`PATCH /api/homes` con `ubigeo` | `district_code` y `district_status` | 422 `invalid_ubigeo` |
+| Cualquier `/api` | — | 413 `payload_too_large` si `Content-Length` supera 1 MiB (fuera de `analyze`/`verify`) |
+
+Las rutas de Bloque 02 que consume el frontend mantienen sus contratos. `Home` agrega `district_status` y `Inspection` agrega `result` y `latest_report`; en documentos antiguos valen `"unresolved"`, `null` y `null`.
+
+### Qué se implementó
+
+- **Análisis de fotos (Bloque 03).** El orden de los controles es:
+  1. Propiedad, estado, modo y mismo otorgamiento de `image_analysis`.
+  2. Habilitación del proveedor.
+  3. Base64 y límite de bytes.
+  4. Formato real con Pillow, que debe coincidir con `mime_type`.
+  5. Reencodado a JPEG sin EXIF ni ICC, con 1600 px como máximo y siempre en memoria.
+  6. Gemini (`GEMINI_MODEL_IMAGE`) con `response_json_schema`.
+  7. Validación con Pydantic y filtro de seguridad: medicamentos, dosis, diagnóstico, enlaces y afirmaciones de haber visto larvas o zancudos.
+  8. Hasta `GEMINI_MAX_RETRIES` reintentos.
+  9. Persistencia transaccional que repite los controles y guarda solo el reporte estructurado en `inspections/{id}/reports/{report_id}`, además de `latest_report` y `findings_count`.
+
+  Con más de 6 hallazgos, el backend recorta tras ordenar por riesgo. La concurrencia está acotada por `GEMINI_MAX_CONCURRENT_REQUESTS`.
+- **Bloqueo de multimedia privada.** Con `GEMINI_PRIVATE_MEDIA_ALLOWED=false` y sin modo demo, la respuesta es 503 `media_processing_disabled`. El modo demo devuelve resultados de ejemplo sin proveedor, con `"model": "demo"` y `"ai_generated": false`, y sí los persiste.
+- **Verificación.** Ambas fotos van en una sola llamada temporal, con los hallazgos previos como contexto. Si la foto de después tiene algún hallazgo, `corrected` pasa a `needs_review`.
+- **Completar inspecciones (Bloque 02).** La transición `in_progress → completed` es transaccional, con `completed_at` y `result` explícito o derivado de `findings_count`.
+- **Gemini Live (Bloque 04).** Se usa `client.aio.auth_tokens.create` de `google-genai` 3.9.0 con API `v1beta`, según la guía de tokens efímeros que hoy redirige a aistudio.google.com/docs/live-api/ephemeral-tokens. La configuración es:
+  - `uses: 1`, vencimiento a 15 minutos y `new_session_expire_time` de 1 minuto.
+  - `live_connect_constraints` con `GEMINI_LIVE_MODEL`, `response_modalities: ["AUDIO"]`, `output_audio_transcription`, la instrucción de Rikuy y la herramienta `reportar_criadero`.
+  - `lock_additional_fields: []` y sin `session_resumption`.
+
+  Los tipos del SDK validaron esa configuración. El token no se registra y la clave no sale del backend.
+- **Distrito de la vivienda y buscador.** `ubigeo` se valida contra los 662 distritos del dataset. El buscador es privado, como el resto de `/api`.
+- **Emulador de Auth.** `FIREBASE_AUTH_EMULATOR_HOST` solo se admite en `development` o `test`, con host loopback y emulador de Firestore. Únicamente en ese caso se aceptan tokens sin firma (`xxx.yyy.`). En `production` la configuración se rechaza y los tokens sin firma reciben 401.
+- **Límite de cuerpo por `Content-Length`.** Se verifica antes de leer: para `analyze` y `verify` es el total de imágenes en Base64 más 64 KiB.
+- **Versión y dependencias.** `APP_VERSION` es `0.4.0` y `/health` lo refleja. Nuevas dependencias de ejecución: `google-genai==3.9.0` y `pillow==13.0.0`, con sus transitivas fijadas (`httpx2`, `httpcore2`, `truststore`, `websockets`, `tenacity`, `distro`, `sniffio`). Una instalación limpia en un entorno nuevo pasó `pip check`.
+
+### Pruebas ejecutadas
+
+- **Suite:** en macOS con Python 3.14.2 y Pytest 9.0.3, **138 aprobadas y 1 omitida** (integración con emulador de Firestore, sin `RIKUY_TEST_FIRESTORE_EMULATOR_HOST`). `pip check` no encontró conflictos. El aviso de deprecación de TestClient ya no aparece con `httpx2` instalado.
+- **`tests/test_block03_04.py` (32 casos):** usa dobles de Gemini y del SDK, nunca el proveedor real. Cubre:
+  - Orden por riesgo, recorte, persistencia sin Base64 ni imagen, eliminación de EXIF y GPS sintéticos.
+  - Respuestas 415 y 413, reintentos, 502, filtro de seguridad, modo demo y 503.
+  - Acceso cruzado 404, modo incorrecto 409, `consent_required` y `consent_changed`.
+  - Logs sin multimedia ni token, verificación con dos imágenes, `complete`, configuración del token Live y errores del SDK ocultos.
+  - `ubigeo`, buscador, emulador de Auth y límites de cuerpo.
+- **Pruebas existentes actualizadas con justificación:** 30 operaciones en `/api` (antes 25), versión 0.4.0, campos de configuración nuevos, `complete` desde `created` con 409 en lugar de 404 (la ruta ahora existe), y la variable del emulador de Auth sin emulador de Firestore ahora invalida la configuración.
+
+### Probado contra servicios reales
+
+- **Firebase `rikuy-55955` con la cuenta de servicio del `.env`, solo lectura:**
+  - `/ready` dio 503 en el primer sondeo en frío (la conexión gRPC superó el plazo de 5 s; el resultado negativo se guarda 2 s) y luego 200 `available`. Una lectura directa de `_rikuy_system/readiness` respondió que el documento no existe.
+  - Las consultas de listado de `homes` y `inspections` con un UID inexistente respondieron sin error.
+  - **Reglas efectivas:** coinciden con `firestore.rules` (todo denegado), con la versión publicada el 2026-12-12T16:00:58Z.
+  - **Índices efectivos:** no hay índices compuestos desplegados y la exención de `private_locations.homes` no está aplicada (`usesAncestorConfig: true`). Las consultas actuales funcionan sin el índice compuesto. Desplegar `firestore.indexes.json` sigue pendiente y requiere autorización.
+- **Uvicorn en el puerto 8001:** el 8000 lo ocupaba un servidor de una sesión anterior. Las rutas nuevas devolvieron 401 sin token y un token sin firma devolvió 401 sin emulador.
+
+### No probado contra servicios reales
+
+- **Gemini (análisis, verificación y token Live) y Gemma:** `GEMINI_API_KEY` y `GUIDANCE_MODEL_API_KEY` están vacías en `.env`. Encender Gemma da el error exacto: `ValidationError: GUIDANCE_MODEL_ENABLED requiere GUIDANCE_MODEL_API_KEY o GEMINI_API_KEY`. La orientación sigue en modo `extractive`. No hay mediciones de latencia ni de `model_status: "used"`.
+- **Flujo completo con Firebase real (registro → … → `complete`):** no se ejecutó. Faltan la clave web (API key del SDK cliente) para obtener ID tokens, la clave de Gemini y las fotos preparadas por el equipo. No se crearon usuarios ni se escribieron datos en el proyecto real.
+
+### Variables nuevas en `.env.example`
+
+`FIREBASE_AUTH_EMULATOR_HOST`, `GEMINI_ENABLED`, `GEMINI_API_KEY`, `GEMINI_MODEL_IMAGE`, `GEMINI_MODEL_VIDEO`, `GEMINI_LIVE_MODEL`, `GEMINI_TIMEOUT_SECONDS`, `GEMINI_MAX_RETRIES`, `GEMINI_MAX_IMAGE_BYTES`, `GEMINI_MAX_IMAGES_PER_REQUEST`, `GEMINI_MAX_TOTAL_IMAGE_BYTES`, `GEMINI_MAX_VIDEO_BYTES`, `GEMINI_MAX_VIDEO_SECONDS`, `GEMINI_MAX_CONCURRENT_REQUESTS`, `GEMINI_PRIVATE_MEDIA_ALLOWED`, `GEMINI_DEMO_MODE` y, del Bloque 03A, `GUIDANCE_MODEL_*`. `GUIDANCE_MODEL_API_KEY` puede quedar vacía si existe `GEMINI_API_KEY`. `GEMINI_MODEL_VIDEO`, `GEMINI_MAX_VIDEO_*` y `GEMINI_MAX_IMAGES_PER_REQUEST` se validan, pero todavía no tienen uso.
+
+### Pendientes
+
+- Llamadas reales a Gemma y Gemini con clave: latencia, salida estructurada, token Live y conexión del navegador.
+- Flujo completo con Firebase real.
+- Despliegue de índices y de la exención de campo.
+- Verificar los términos, la retención y la modalidad de pago antes de `GEMINI_PRIVATE_MEDIA_ALLOWED=true` con algo distinto de fotos preparadas por el equipo.
+- Límite de frecuencia por usuario.
+- Análisis de video.
+- Publicador y URL del CSV y páginas de gob.pe (ver `knowledge/README.md`).
+- Distritos sin casos en el dataset no se pueden asignar a una vivienda (`invalid_ubigeo`); hace falta un catálogo oficial completo de ubigeos.
+- El frontend real es Vite + React. `AGENTS.md` y `docs/ARCHITECTURE.md` todavía dicen Next.js.
+
+## Bloque 03A — Conocimiento oficial y orientación preventiva (integrado en 0.4.0)
+
+- Se añadió `app/modules/guidance` con `POST /api/guidance/ask` y `GET /api/dengue/districts/{ubigeo}`, ambos protegidos por Firebase ID Token. El backend orquesta dos herramientas con contrato fijo: recuperación sobre la base curada y agregados distritales. Gemma solo redacta a partir de los fragmentos entregados y no recibe herramientas ni acceso a datos.
+- `knowledge_base.json` contiene 14 extractos literales de la NTS N.° 211-MINSA/DGIESP-2024 sobre criaderos, protección personal, participación comunitaria y derivación. Se excluyeron definiciones de caso, manejo clínico, hidratación terapéutica, medicamentos y dosis. `scripts/verify_knowledge.py` confirmó el SHA-256 del PDF y la coincidencia literal de todas las líneas. Una alteración deliberada fue detectada.
+- `scripts/build_dengue_stats.py` procesó el CSV de vigilancia (1 065 274 filas aceptadas, 0 rechazadas, 662 distritos, 2000-2025) y conservó solo conteos por año y las series semanales de 2023-2025. Edad, sexo, localidad y código de localidad se descartan al leer. El publicador y la URL del CSV quedan pendientes.
+- Controles: las preguntas sobre síntomas, diagnóstico o medicamentos reciben una derivación fija con fuentes oficiales y sin llamar al modelo. Las preguntas sin cobertura tampoco llaman al modelo. Antes de enviar la pregunta se ocultan correos y números largos y se neutralizan delimitadores. La salida del modelo se rechaza si menciona dosis, medicamentos, diagnóstico o enlaces, o si supera el límite de longitud, y se usa la respuesta extractiva. Las fuentes citadas las determina el backend.
+- `GUIDANCE_MODEL_ENABLED=false` por defecto. El adaptador usa la REST de Gemini API con el modelo `gemma-3-27b-it` configurable, clave en encabezado, plazo y concurrencia acotados. La llamada real al proveedor no se probó. Quedan pendientes la verificación de términos, la retención y la modalidad de pago antes de habilitarlo.
+- `httpx` pasó a dependencia de ejecución y `pypdf==7.3.1` se agregó para la curación. En macOS con Python 3.14.2: 106 pruebas aprobadas, 1 omitida (emulador) y el aviso heredado de TestClient. `pip check` sin conflictos. Se actualizaron dos pruebas existentes por las 2 operaciones y los 5 campos de configuración nuevos. Uvicorn devolvió 401 sin token en las rutas nuevas.
 
 ## 0.3.0 — Bloque 02, autenticación y gestión de inspecciones
 

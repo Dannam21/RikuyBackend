@@ -71,8 +71,7 @@ def test_openapi(client: TestClient) -> None:
 
 
 def test_development_settings() -> None:
-    settings = Settings(_env_file=None)
-    assert settings.model_dump(exclude={key for key in Settings.model_fields if key.startswith("gemini_")}) == {
+    assert Settings(_env_file=None).model_dump() == {
         "app_name": "Rikuy Backend",
         "app_version": "0.4.0",
         "app_env": "development",
@@ -85,10 +84,31 @@ def test_development_settings() -> None:
         "firebase_credentials_path": None,
         "firebase_database_id": "(default)",
         "firestore_emulator_host": None,
+        "firebase_auth_emulator_host": None,
         "firebase_required": False,
         "firestore_timeout_seconds": 5.0,
         "firebase_auth_timeout_seconds": 10.0,
         "privacy_notice_version": "mvp-1",
+        "guidance_model_enabled": False,
+        "guidance_model_name": "gemma-3-27b-it",
+        "guidance_model_api_key": None,
+        "guidance_model_timeout_seconds": 20.0,
+        "guidance_model_max_concurrency": 4,
+        "gemini_enabled": False,
+        "gemini_api_key": None,
+        "gemini_model_image": "gemini-3.8-flash",
+        "gemini_model_video": "gemini-3.8-flash",
+        "gemini_live_model": "gemini-4-live",
+        "gemini_timeout_seconds": 30.0,
+        "gemini_max_retries": 2,
+        "gemini_max_image_bytes": 5_242_880,
+        "gemini_max_images_per_request": 5,
+        "gemini_max_total_image_bytes": 10_485_760,
+        "gemini_max_video_bytes": 12_582_912,
+        "gemini_max_video_seconds": 60,
+        "gemini_max_concurrent_requests": 2,
+        "gemini_private_media_allowed": False,
+        "gemini_demo_mode": False,
     }
 
 

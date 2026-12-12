@@ -117,6 +117,10 @@ class FirebaseRuntime:
             except Exception:
                 logger.warning("Firebase: no se pudo inicializar Firestore; revise SDK y configuración")
                 raise FirebaseInitializationError("No se pudo inicializar Firestore") from None
+            if self._settings.firebase_auth_emulator_host:
+                # Admin SDK lee esta variable al verificar tokens; la configuración solo la admite en
+                # desarrollo y pruebas, con loopback y emulador de Firestore con proyecto demo-*.
+                os.environ[AUTH_EMULATOR_VARIABLE] = self._settings.firebase_auth_emulator_host
             mode = "emulador" if self._settings.firestore_emulator_host else "remoto"
             logger.info("Firestore: cliente inicializado en modo %s", mode)
 
@@ -126,12 +130,16 @@ class FirebaseRuntime:
         return self._resources.client
 
     def get_auth_app(self) -> "App":
+        if self._resources is None:
+            raise FirebaseInitializationError("Firebase Authentication no está disponible")
+        emulator = self._settings.firebase_auth_emulator_host
+        if emulator:
+            # Emulator mode: only with the explicitly configured, validated emulator host.
+            if os.environ.get(AUTH_EMULATOR_VARIABLE) != emulator:
+                raise FirebaseInitializationError("Firebase Authentication no está disponible")
+            return self._resources.app
         # Real Auth must never accept emulator-issued unsigned tokens.
-        if (
-            self._resources is None
-            or self._settings.firestore_emulator_host
-            or AUTH_EMULATOR_VARIABLE in os.environ
-        ):
+        if self._settings.firestore_emulator_host or AUTH_EMULATOR_VARIABLE in os.environ:
             raise FirebaseInitializationError("Firebase Authentication no está disponible")
         return self._resources.app
 

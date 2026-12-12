@@ -1,6 +1,6 @@
 import re
 from dataclasses import dataclass
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from anyio import fail_after, to_thread
 from fastapi import Depends, Request, Security
@@ -8,8 +8,20 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.errors import api_error
 
+if TYPE_CHECKING:
+    from app.core.config import Settings
+
 bearer = HTTPBearer(auto_error=False, scheme_name="FirebaseIDToken", bearerFormat="JWT")
 TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+")
+# Firebase Auth Emulator issues unsigned tokens ("header.payload."). Accepted only when the
+# emulator is configured, which Settings restricts to development/test with loopback hosts.
+EMULATOR_TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.([A-Za-z0-9_-]+)?")
+
+
+def token_pattern(settings: "Settings") -> re.Pattern[str]:
+    if settings.firebase_auth_emulator_host and settings.app_env in {"development", "test"}:
+        return EMULATOR_TOKEN_PATTERN
+    return TOKEN_PATTERN
 
 
 @dataclass(frozen=True)
@@ -63,7 +75,7 @@ async def require_identity(
     if len(authorization) != 1 or credentials is None:
         raise api_error(401, "invalid_token")
     token = credentials.credentials
-    if len(token) > 8192 or not TOKEN_PATTERN.fullmatch(token):
+    if len(token) > 8192 or not token_pattern(request.app.state.settings).fullmatch(token):
         raise api_error(401, "invalid_token")
     try:
         firebase_app = request.app.state.firebase.get_auth_app()

@@ -81,7 +81,7 @@ Start-Process 'http://127.0.0.1:8000/docs'
 
 | Ruta | Resultado esperado |
 | --- | --- |
-| `GET /health` | HTTP 200 con `status=ok`, `service=rikuy-backend` y `version=0.4.0` con la configuración predeterminada |
+| `GET /health` | HTTP 200 con `status=ok`, `service=rikuy-backend` y `version=0.3.0` si el proceso atiende solicitudes |
 | `GET /ready` | HTTP 200 con `status=ready` y `dependencies.firestore=disabled` o `available` |
 | `GET /ready` con fallo | HTTP 503 con `status=not_ready` y `dependencies.firestore=unavailable` |
 | `GET /docs` | Swagger UI con ambos contratos |

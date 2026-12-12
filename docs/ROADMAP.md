@@ -4,10 +4,13 @@
 - [x] **Parte 01.1 histórica.** Políticas de privacidad, seguridad e IA responsable y verificación de la base HTTP.
 - [x] **Base Firebase.** SDK instalado, cliente asíncrono, readiness y reglas restrictivas locales.
 - [x] **Bloque 02 local.** Firebase ID Tokens, perfiles, viviendas, ambientes, GPS opcional, consentimientos e inspecciones iniciales.
-- [ ] **Integración del Bloque 02.** Confirmar Firestore en el emulador, readiness remota, autenticación real y reglas e índices del proyecto de destino. [Estado de verificación](../CHANGELOG.md)
-- [x] **Bloque 03 local — Gemini multimodal.** Fotos y videos sintéticos en memoria, conocimiento oficial, detecciones, resumen y prueba simulada de análisis y persistencia.
-- [ ] **Integración del Bloque 03.** Validar fotos y video con la clave autorizada, comprobar disponibilidad y sesión sintética de Gemini Live, y completar la revisión de privacidad antes de admitir multimedia privada. [Configuración de Gemini](GEMINI_SETUP.md)
-- [ ] **Bloque 04 — Gemini Live.** WebSockets, alertas visuales y de voz, deduplicación, interrupciones y reconexión.
+- [x] **Completar inspecciones (0.4.0).** `POST /api/inspections/{id}/complete` con transacción.
+- [ ] **Integración del Bloque 02.** Avance 0.4.0: lectura real de Firestore, reglas efectivas confirmadas, emulador de Auth admitido. Pendiente: flujo con tokens reales y despliegue de índices. Confirmar Firestore en el emulador, readiness remota, autenticación real y reglas e índices del proyecto de destino. [Estado de verificación](../CHANGELOG.md)
+- [x] **Bloque 03A local — Conocimiento oficial y orientación preventiva.** Extractos verificados de la NTS 211, agregados distritales de vigilancia y agente de orientación con Gemma opcional y desactivado. Pendientes: fuente del CSV, páginas de gob.pe, revisión del equipo y habilitación del proveedor. [Registro](../CHANGELOG.md)
+- [x] **Bloque 03 local — Fotos y verificación (0.4.0).** `analyze` y `verify` con salida estructurada, saneamiento en memoria, filtro de seguridad, modo demo y bloqueo de multimedia privada. Pendiente: prueba con el proveedor real y video.
+- [ ] **Bloque 03 — Gemini multimodal (resto).** Fotos y videos temporales, conocimiento oficial de MINSA, salidas validadas y recomendaciones. Verificar tratamiento y retención antes de enviar multimedia privada.
+- [x] **Bloque 04 local — Token efímero (0.4.0).** `POST /api/live/session` con configuración fijada y sin reanudación. Pendiente: token real y cliente del navegador.
+- [ ] **Bloque 04 — Gemini Live (resto).** WebSockets, alertas visuales y de voz, deduplicación, interrupciones y reconexión.
 - [ ] **Bloque 05 — Datos abiertos y riesgos geográficos.** Fuentes oficiales, distritos, dengue, inundaciones, modo vivienda inundada y centros de salud.
 - [ ] **Bloque 06 — Prevención y seguimiento.** Acciones, correcciones, historial, recordatorios, orientación sanitaria y agregados comunitarios.
 

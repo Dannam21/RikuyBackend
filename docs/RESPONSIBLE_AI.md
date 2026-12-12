@@ -2,7 +2,7 @@
 
 ## Estado actual
 
-El Bloque 03 integra análisis Gemini para muestras sintéticas, con validación local de clasificaciones, referencias y tiempos. El modelo selecciona valores de un catálogo cerrado. FastAPI genera el texto visible con frases curadas y orientaciones verificadas. La exactitud de las observaciones y su comportamiento con el proveedor real siguen pendientes de medición. [Arquitectura multimodal](AI_ARCHITECTURE.md) · [Base preventiva](KNOWLEDGE_BASE.md)
+La Parte 01.1 documenta requisitos. La aplicación actual carece de modelos, agente y análisis de multimedia. Las evaluaciones de calidad se harán con casos sintéticos o preparados por el equipo sin datos personales identificables.
 
 ## Requisitos obligatorios
 
@@ -41,3 +41,21 @@ La revisión inicial identificó tres supuestos que deben contrastarse con la im
 Gemini será el componente central de las inspecciones multimodales. Al incorporar modelos y herramientas, registrar su versión y finalidad, modalidades, integraciones, funcionamiento del agente, fuentes y licencias, limitaciones, decisiones técnicas, medidas de seguridad y resultados comprobados de uso responsable. Las demostraciones usarán material sintético o preparado, sin datos personales identificables ni información confidencial.
 
 El anuncio oficial de la edición 2026 identifica el evento y menciona Gemini entre sus temas. Las reglas específicas sobre desarrollo previo, reutilización y entregables quedan por confirmar con la organización antes de hacer afirmaciones de elegibilidad. Conservar el inventario de componentes ya existentes, incluida la base HTTP de la Parte 01 y estas políticas de la Parte 01.1, para su eventual declaración. [Evento oficial de GDG Lima](https://gdg.community.dev/events/details/google-gdg-lima-presents-hackathon-devfest-lima-2026/)
+
+## Análisis visual y Live (0.4.0)
+
+- **Transparencia.** Las respuestas reales llevan `ai_generated: true` y el modelo usado. El modo demo se identifica con `model: "demo"`.
+- **Incertidumbre.** Las fotos oscuras o lejanas se marcan como `uncertain`. Rikuy nunca afirma ver larvas ni zancudos; el filtro rechaza esas afirmaciones. Una verificación con cualquier hallazgo restante no confirma la corrección (`needs_review`).
+- **Alcance.** Solo se reportan recipientes y agua. Se ignoran personas, rostros y documentos. En Live, ante síntomas, Rikuy deriva al establecimiento de salud.
+- **Supervisión humana.** La persona decide cuándo completar la inspección y puede declarar `result`.
+
+## Bloque 03A — Orientación preventiva
+
+- **Alcance.** El módulo responde solo sobre prevención ambiental, protección frente a picaduras y participación comunitaria. Usa extractos literales de la NTS N.° 211. Las preguntas sobre síntomas, diagnóstico o medicamentos reciben una derivación fija al establecimiento de salud, a la gratuidad de la atención y a la Central 113, sin evaluación ni priorización.
+- **Modelo.** Gemma (`gemma-3-27b-it` por defecto) solo redacta. El backend elige las fuentes y las citas, valida la salida y vuelve al texto oficial si la salida falla o es insegura. Está desactivado por defecto.
+- **Pendiente antes de habilitarlo:**
+  - Revisión del equipo de los extractos y de los mensajes de derivación.
+  - Contraste con el artículo 24 del reglamento de la Ley N.º 31814.
+  - Evaluación con preguntas sintéticas reales.
+  - Verificación de los términos del proveedor para uso relacionado con salud.
+  - Ampliación de los patrones de derivación, que hoy son léxicos y conservadores.

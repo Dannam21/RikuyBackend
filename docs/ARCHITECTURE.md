@@ -12,7 +12,7 @@ La multimedia se procesa de forma temporal. La persistencia de inspecciones en F
 
 ## Arquitectura actual y futura
 
-Las líneas continuas representan flujos implementados localmente. El adaptador Gemini del Bloque 03 se verifica con dobles y admite únicamente muestras sintéticas. Las punteadas representan integraciones de bloques posteriores.
+Las líneas continuas representan flujos implementados localmente. Las punteadas representan integraciones de bloques posteriores.
 
 ```mermaid
 flowchart LR
@@ -20,19 +20,19 @@ flowchart LR
     Browser -->|"Registro e inicio de sesión"| Auth["Firebase Authentication"]
     API -->|"Validación y revocación"| Auth
     API -->|"Sonda y datos de negocio"| Firestore["Cloud Firestore"]
-    Reports["Reportes validados con Pydantic"] -->|"Persistencia estructurada"| Firestore
+    Reports["Reportes validados con Pydantic"] -.->|"Persistencia estructurada"| Firestore
     Browser -.->|"WebSocket de inspección"| Live["Sesiones en FastAPI"]
-    API -->|"Fotos y videos sintéticos temporales"| Gemini["Gemini API"]
+    API -.->|"Fotos y videos temporales"| Gemini["Gemini API"]
     Live -.->|"Fotogramas temporales"| GLive["Gemini Live API"]
-    API --> Engine["Lógica compartida de inspección"]
+    API -.-> Engine["Lógica compartida de inspección"]
     Live -.-> Engine
-    Engine --> Reports
-    Engine --> Knowledge["Base de conocimiento oficial"]
+    Engine -.-> Reports
+    Engine -.-> Knowledge["Base de conocimiento oficial"]
     API -.-> Geo["Datos abiertos y análisis geográfico"]
 ```
 
 - **Identidad y persistencia.** FastAPI valida ID Tokens de Firebase Authentication antes de acceder a datos de negocio. Firebase Cloud Messaging se evaluará para recordatorios compatibles con el navegador.
-- **Inspecciones.** Fotos y video de demo comparten el esquema, la clasificación, la validación y las recomendaciones. La cámara podrá reutilizar estos controles. Las observaciones se limitan al material recibido. [Arquitectura multimodal](AI_ARCHITECTURE.md)
+- **Inspecciones.** Adaptadores para imágenes, video y cámara compartirán esquemas, clasificación de hallazgos, recomendaciones y planes de acción. El análisis visual expresará incertidumbre y circunscribirá los resultados al área observada.
 - **Sesiones en vivo.** FastAPI mantendrá sesiones con Gemini Live y enviará eventos de inspección por WebSocket. El módulo controlará frecuencia, duplicados y liberación de recursos. La reconexión de multimedia privada iniciará una sesión nueva sin retransmitir fotogramas anteriores.
 - **Conocimiento y datos abiertos.** La base de conocimiento recogerá fuentes oficiales con procedencia, actualización y cobertura. El agente consultará mediante herramientas con contratos y permisos explícitos. El módulo epidemiológico preservará la metodología de los datos distritales.
 - **Ubicación.** La API acepta coordenadas opcionales del navegador o de una selección manual con consentimiento. El cruce con capas oficiales queda pendiente e incluirá procedencia, fecha, cobertura y limitaciones.
@@ -60,6 +60,7 @@ Las colecciones futuras incorporarán esquemas y permisos al implementar sus flu
 
 | Colección | Finalidad |
 | --- | --- |
+| `detections` | Hallazgos estructurados |
 | `actions` | Acciones preventivas |
 | `verifications` | Resultados de correcciones |
 | `districts` | Información territorial |

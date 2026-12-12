@@ -4,7 +4,7 @@ from app.api.dependencies import AppSettings, Database
 from app.core.security import CurrentIdentity
 from app.infrastructure.firestore.repository import Document
 from app.modules.common import Cursor, Limit, Page, ResourceId
-from app.modules.inspections.schemas import Inspection, InspectionAction, InspectionInput
+from app.modules.inspections.schemas import CompleteInput, Inspection, InspectionAction, InspectionInput
 from app.modules.inspections.service import InspectionService
 
 router = APIRouter(prefix="/inspections", tags=["Inspecciones"])
@@ -46,3 +46,12 @@ async def cancel_inspection(
     body: InspectionAction | None = None,
 ) -> Document:
     return await InspectionService(repository, identity.uid, settings.privacy_notice_version).cancel(inspection_id)
+
+
+@router.post("/{inspection_id}/complete", response_model=Inspection)
+async def complete_inspection(
+    inspection_id: ResourceId, identity: CurrentIdentity, repository: Database, settings: AppSettings,
+    body: CompleteInput | None = None,
+) -> Document:
+    service = InspectionService(repository, identity.uid, settings.privacy_notice_version)
+    return await service.complete(inspection_id, body or CompleteInput())

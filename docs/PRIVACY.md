@@ -10,8 +10,6 @@ La API almacena alias de perfil, datos básicos de vivienda y ambiente, decision
 
 ## Política obligatoria de multimedia
 
-El flujo del Bloque 03 se limita a muestras sintéticas generadas en el servidor. `GEMINI_PRIVATE_MEDIA_ALLOWED=false` se exige en configuración. La API verifica identidad, propiedad y consentimiento antes de leer el cuerpo, y compara los bytes de la carga con la lista de muestras antes de decodificar o transferir. Las entradas de fotos se vuelven a codificar sin EXIF y el video se vuelve a codificar sin pista de audio. El parser incremental y los buffers de Pillow y PyAV usados en este flujo trabajan en memoria. Los tests cubren eliminación de metadatos y audio, bloqueo de transferencias privadas y descarte tras revocación. [Arquitectura multimodal](AI_ARCHITECTURE.md)
-
 La prohibición de almacenamiento persistente cubre fotografías, videos, audios y fotogramas de viviendas en inspecciones por fotos, videos grabados y cámara en tiempo real. Aplica también a verificaciones de correcciones. Quedan prohibidos Firestore, Firebase Cloud Storage, archivos permanentes, miniaturas, copias Base64, grabaciones de sesiones, logs, trazas, backups, ZIP y reportes técnicos como destinos de multimedia privada. Queda prohibido usar imágenes de usuarios para entrenar modelos propios.
 
 - Procesar en memoria si es viable. Revisar también el almacenamiento intermedio que introduzcan el parser multipart, el SDK y la infraestructura.
@@ -39,7 +37,7 @@ El panel comunitario publicará únicamente agregados. Excluir multimedia, nombr
 
 ## Gemini como proveedor externo
 
-La documentación oficial fue revisada el 12 de diciembre de 2026. Antes de habilitar un flujo privado, queda pendiente verificar el producto, proyecto, configuración efectiva, términos para la ubicación del backend, acceso humano, alcance del monitoreo y transferencias. Frenar una solicitud local impide su persistencia tardía en Rikuy. Si el proveedor ya recibió la carga sintética, su tratamiento se rige por sus términos. [Configuración de Gemini](GEMINI_SETUP.md)
+La revisión documental orienta los bloques 03 y 04. Revalidar las fuentes antes de integrar y registrar el producto, proyecto, modelo, región, configuración, acceso humano, retención y condiciones contractuales que se usarán realmente.
 
 - **Idoneidad del producto.** Verificar disponibilidad regional y alcance de las restricciones del proveedor para aplicaciones dirigidas a menores o con probabilidad de acceso por menores. Evaluar la audiencia real de Rikuy y documentar la decisión antes de habilitar el producto elegido. [Términos de Gemini API](https://ai.google.dev/gemini-api/terms)
 - **Modalidad gratuita y de pago.** Los términos de servicios gratuitos prevén el uso de entradas y salidas para mejorar productos y posible revisión humana. Los servicios de pago excluyen ese uso para mejora según sus términos, pero contemplan registros por seguridad, detección de abuso y divulgaciones exigidas. La política general de monitoreo indica 55 días para prompts, contexto y resultados. Confirmar su alcance sobre cada carga y modalidad seleccionada. Los términos de pago también contemplan almacenamiento transitorio o caché en países donde operen Google o sus agentes. [Términos de Gemini API](https://ai.google.dev/gemini-api/terms) · [Monitoreo de abuso de Gemini API](https://ai.google.dev/gemini-api/docs/usage-policies)
@@ -50,3 +48,18 @@ La documentación oficial fue revisada el 12 de diciembre de 2026. Antes de habi
 ## Validación legal pendiente
 
 La Ley N.º 29733 y el D.S. N.º 016-2024-JUS son el marco de revisión para el tratamiento de datos personales. Antes de habilitar datos de hogares, determinar responsables y encargados, finalidades, bases jurídicas, información a titulares, mecanismos para ejercer derechos y, cuando corresponda, el registro de bancos de datos. Definir plazos, supresión y alcance en copias de seguridad, y evaluar las obligaciones sobre incidentes. Para el flujo transfronterizo, identificar destinos, subencargados y garantías contractuales y documentar la evaluación de adecuación y las demás obligaciones aplicables. El trabajo de esta etapa deja identificados estos puntos para validación legal. [Ley N.º 29733](https://www.leyes.congreso.gob.pe/DetLeyNume_1p.aspx?xNorma=6&xNumero=29733&xTipoNorma=0) · [D.S. N.º 016-2024-JUS, texto oficial](https://www3.congreso.gob.pe/Docs/DGP/DIDP/files/ds_016-2024-jus.pdf)
+
+## Fotos y Gemini Live (0.4.0)
+
+- **Fotos.** Se reciben en Base64 dentro del cuerpo JSON y se procesan en memoria:
+  - La validación y el reencodado con Pillow eliminan EXIF, GPS e ICC.
+  - Se envían inline a Gemini, sin Files API ni caché explícita.
+  - Las referencias se liberan al terminar, también ante errores.
+
+  Firestore guarda solo el reporte estructurado. Las pruebas confirman que el repositorio y los logs no contienen la foto ni su Base64. El cuerpo JSON pasa por la memoria del servidor ASGI; no se escriben temporales.
+- **Envío al proveedor.** `GEMINI_PRIVATE_MEDIA_ALLOWED=false` mantiene bloqueado el envío. Para la demo se activará solo con fotos preparadas por el equipo, sin personas ni datos identificables. La verificación de términos, retención y modalidad de pago sigue pendiente.
+- **Gemini Live.** El navegador envía los fotogramas directo a Google con un token efímero de un uso. El backend no los recibe ni los guarda. La configuración fijada omite `session_resumption`, así que el proveedor no conserva una sesión reanudable. El token no se registra en logs.
+
+## Orientación preventiva (Bloque 03A)
+
+El backend no persiste la pregunta del usuario ni la escribe en los logs. Si se habilita Gemma, la pregunta se envía al proveedor con correos y números largos ocultos. El `ubigeo` opcional solo agrega contexto distrital agregado. Antes de habilitarlo hay que aplicar al texto de las preguntas la misma verificación de términos, retención y modalidad de pago que exige la sección de Gemini. Los agregados epidemiológicos derivan de datos abiertos y excluyen edad, sexo y localidad.

@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app.modules.analysis.schemas import InspectionReport
 from app.modules.common import InputModel, ResourceId
 
 
@@ -36,6 +37,13 @@ class InspectionAction(InputModel):
     pass
 
 
+InspectionResult = Literal["clean", "pending_actions"]
+
+
+class CompleteInput(InputModel):
+    result: InspectionResult | None = None
+
+
 class Inspection(BaseModel):
     id: ResourceId
     owner_uid: str
@@ -48,3 +56,5 @@ class Inspection(BaseModel):
     completed_at: datetime | None
     updated_at: datetime
     findings_count: int
+    result: InspectionResult | None = None
+    latest_report: InspectionReport | None = None

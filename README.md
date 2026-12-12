@@ -2,13 +2,18 @@
 
 Rikuy es un proyecto del equipo D^2 para DevFest Lima. El objetivo es acompañar a las familias en la prevención del dengue mediante inspecciones de vivienda, IA multimodal y recomendaciones basadas en fuentes oficiales.
 
-La versión 0.4.0 incorpora análisis multimodal de demostración con fotos y video sintéticos, detecciones estructuradas, recomendaciones de fuentes oficiales y resumen de inspección. Conserva autenticación, perfiles, viviendas, ambientes, GPS y consentimientos. Las pruebas remotas de Gemini y Firebase siguen pendientes. [Contrato API](docs/API_CONTRACT.md) · [Registro de cambios](CHANGELOG.md)
+La versión 0.4.0 agrega varias capacidades sobre la base de Firebase ID Tokens, perfiles, viviendas, ambientes, consentimientos e inspecciones de 0.3.0:
+
+- Análisis de fotos y verificación de correcciones con Gemini.
+- Token efímero para Gemini Live.
+- Finalización de inspecciones y distrito de la vivienda.
+- Orientación preventiva con fuentes oficiales y Gemma opcional. FastAPI, Uvicorn, Pydantic, Firebase Admin SDK 7.8.0 y Google Cloud Firestore 2.34.2 forman la base de ejecución. [Contrato API](docs/API_CONTRACT.md) · [Registro de cambios](CHANGELOG.md)
 
 El único directorio activo de desarrollo es `D:\RIKUY\backend`. El equipo usa Git y GitHub para revisar y versionar cambios de cada bloque.
 
 ## Instalación en Windows
 
-Desde la carpeta `backend`, usa PowerShell y Python 3.12 o superior con rueda compatible de PyAV. La instalación de referencia usa Python 3.14.3 en Windows x64. Ejecuta la creación del entorno cuando aún no exista `.venv`.
+Desde la carpeta `backend`, usa PowerShell y Python 3.11 o superior. La instalación de referencia usa Python 3.14.3. Ejecuta la creación del entorno cuando aún no exista `.venv`.
 
 ```powershell
 Set-Location D:\RIKUY\backend
@@ -46,11 +51,18 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
 | `FIRESTORE_TIMEOUT_SECONDS` | `5`, mayor que cero y como máximo `30`. |
 | `FIREBASE_AUTH_TIMEOUT_SECONDS` | `10`, mayor que cero y como máximo `30`. |
 | `PRIVACY_NOTICE_VERSION` | `mvp-1`, identificador de la versión del aviso que muestra el frontend. |
-| `GEMINI_ENABLED`, `GEMINI_DEMO_MODE` | `false`. La demostración necesita habilitación explícita del servidor. |
-| `GEMINI_API_KEY` | Vacía. Clave nueva configurada localmente en el backend. |
-| `GEMINI_MODEL_IMAGE` y `GEMINI_MODEL_VIDEO` | `gemini-3.8-flash` |
-| `GEMINI_LIVE_MODEL` | `gemini-4-live`, reservado para el diagnóstico Live. |
-| `GEMINI_PRIVATE_MEDIA_ALLOWED` | `false` obligatorio en este bloque. |
+| `FIREBASE_AUTH_EMULATOR_HOST` | Vacío. Solo con el emulador de Firestore en `development` o `test`; habilita tokens sin firma del emulador. |
+| `GEMINI_ENABLED` / `GEMINI_API_KEY` | `false` / vacío. Habilita el SDK de Gemini para fotos y tokens Live. |
+| `GEMINI_MODEL_IMAGE` / `GEMINI_LIVE_MODEL` | `gemini-3.8-flash` / `gemini-4-live` |
+| `GEMINI_PRIVATE_MEDIA_ALLOWED` | `false`. Bloquea el envío de fotos al proveedor (503 `media_processing_disabled`). |
+| `GEMINI_DEMO_MODE` | `false`. Devuelve resultados de ejemplo sin llamar al proveedor. |
+| `GEMINI_MAX_IMAGE_BYTES` / `GEMINI_MAX_TOTAL_IMAGE_BYTES` | 5 MiB / 10 MiB |
+| `GEMINI_TIMEOUT_SECONDS`, `GEMINI_MAX_RETRIES`, `GEMINI_MAX_CONCURRENT_REQUESTS` | `30`, `2`, `2` |
+| `GUIDANCE_MODEL_ENABLED` | `false`. Habilita la redacción con Gemma en `/api/guidance/ask`. |
+| `GUIDANCE_MODEL_NAME` | `gemma-3-27b-it` |
+| `GUIDANCE_MODEL_API_KEY` | Vacío. Clave de Gemini API; obligatoria si el modelo está habilitado. |
+| `GUIDANCE_MODEL_TIMEOUT_SECONDS` | `20`, como máximo `60`. |
+| `GUIDANCE_MODEL_MAX_CONCURRENCY` | `4` |
 
 Inicia Uvicorn con el comando que aplica `API_HOST` y `API_PORT`. Detén el servidor con Ctrl+C.
 
@@ -62,7 +74,7 @@ Inicia Uvicorn con el comando que aplica `API_HOST` y `API_PORT`. Detén el serv
 | --- | --- |
 | `GET /` | Nombre, versión, descripción y ruta de documentación |
 | `GET /health` | Estado del proceso y versión. HTTP 200 mientras atiende solicitudes. |
-| `GET /ready` | Estado de Firestore y preparación local de Gemini cuando está habilitado. HTTP 503 si alguna dependencia habilitada está `unavailable`. |
+| `GET /ready` | Estado de Firestore. HTTP 200 en `disabled` o `available`, HTTP 503 en `unavailable`. |
 | `GET /docs` | Swagger UI |
 | `GET /redoc` | ReDoc |
 | `GET /openapi.json` | Contrato OpenAPI |
@@ -71,7 +83,19 @@ Abre [Swagger UI](http://127.0.0.1:8000/docs) o [ReDoc](http://127.0.0.1:8000/re
 
 La preparación de un proyecto externo, las credenciales y el emulador se explican en la [guía de Firebase](docs/FIREBASE_SETUP.md). Consulta el [registro de cambios](CHANGELOG.md) para conocer la validación efectuada.
 
-Consulta los límites internos y pasos de AI Studio para preparar una validación autorizada con contenido sintético. [Gemini](docs/GEMINI_SETUP.md) · [Arquitectura multimodal](docs/AI_ARCHITECTURE.md) · [Preparación para Live](docs/GEMINI_LIVE_PREPARATION.md)
+## CORS para el frontend publicado
+
+En desarrollo, el frontend (Vite en `http://localhost:3000`) usa su proxy y los orígenes por defecto. Para un dominio publicado, agrega su origen exacto, con esquema y sin barra final, a `CORS_ORIGINS` como arreglo JSON:
+
+```
+CORS_ORIGINS=["http://localhost:3000","http://127.0.0.1:3000","https://rikuy.example.app"]
+```
+
+No se admiten comodines, rutas ni barras finales; la configuración inválida detiene el arranque. En Cloud Run se define como variable del servicio.
+
+## Base de conocimiento
+
+`knowledge/` guarda las fuentes originales fuera de Git. `scripts/verify_knowledge.py` comprueba los extractos contra el PDF oficial y `scripts/build_dengue_stats.py` regenera los agregados distritales. [Fuentes y pendientes](knowledge/README.md)
 
 ## Pruebas
 
@@ -90,14 +114,11 @@ backend/
 │   ├── api/          Rutas del sistema
 │   ├── core/         Configuración, ciclo de vida de Firebase y seguridad
 │   ├── infrastructure/firestore/  Cliente, repositorio y sonda de lectura
-│   ├── ai/           Cliente Gemini, medios en memoria, prompts y validación
-│   ├── modules/      Usuarios, viviendas, ambientes, GPS, consentimientos, inspecciones y detecciones
+│   ├── modules/      Usuarios, viviendas, ambientes, GPS, consentimientos e inspecciones
 │   ├── __main__.py   Arranque local
 │   └── main.py       Aplicación FastAPI
 ├── tests/            Contratos HTTP, CORS, configuración, SDK y prueba del emulador
 ├── docs/             Arquitectura, roadmap y políticas
-├── data/knowledge/   Recomendaciones curadas y fuentes
-├── scripts/          Diagnósticos de Gemini y Live
 ├── .env.example
 ├── .gitignore
 ├── firebase.json

@@ -73,3 +73,7 @@ backups/
 /media/private/
 /tests/fixtures/private/
 uploads/
+
+# Fuentes originales voluminosas (ver knowledge/README.md)
+/knowledge/*
+!/knowledge/README.md

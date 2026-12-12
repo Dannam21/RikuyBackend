@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 import pytest
+from pydantic import ValidationError
 from fastapi.testclient import TestClient
 from firebase_admin import auth
 from google.api_core.exceptions import ServiceUnavailable
@@ -145,7 +146,11 @@ def test_missing_duplicate_malformed_and_unavailable_auth(monkeypatch):
         error(client.get("/api/homes", headers=list(ALICE.items()) * 2), 401, "invalid_token")
         error(client.get("/api/homes", headers=ALICE), 503, "auth_unavailable")
     monkeypatch.setenv("FIREBASE_AUTH_EMULATOR_HOST", "127.0.0.1:9099")
-    runtime = FirebaseRuntime(Settings(_env_file=None, firebase_enabled=False))
+    # 0.4.0: la variable del emulador sin emulador de Firestore invalida la configuración al leerla.
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, firebase_enabled=False)
+    # Aunque la configuración se construyera sin validar, Auth real sigue rechazando el emulador.
+    runtime = FirebaseRuntime(Settings.model_construct(firebase_enabled=False))
     runtime._resources = SimpleNamespace(app=object())
     from app.core.firebase import FirebaseInitializationError
 
@@ -317,7 +322,8 @@ def test_inspection_ownership_transitions_and_immutable_results(local_api):
     error(client.post(f"{endpoint}/cancel", headers=BOB), 404, "inspection_not_found")
     error(client.post(f"{endpoint}/start", headers=BOB), 404, "inspection_not_found")
     error(client.post(f"{endpoint}/start", headers=ALICE, json={"findings_count": 999}), 422, "invalid_request")
-    assert client.post(f"{endpoint}/complete", headers=ALICE).status_code == 404
+    # 0.4.0: la ruta existe; completar desde "created" es una transición inválida.
+    error(client.post(f"{endpoint}/complete", headers=ALICE), 409, "invalid_inspection_transition")
     error(client.post("/api/inspections", headers=ALICE, json={"home_id": parent, "mode": "images", "findings_count": 999}), 422, "invalid_request")
     started = client.post(f"{endpoint}/start", headers=ALICE).json()
     assert started["status"] == "in_progress" and started["started_at"] and started["completed_at"] is None
@@ -376,7 +382,7 @@ def test_published_openapi_contract_and_cors(local_api):
     schema = client.get("/openapi.json").json()
     paths = schema["paths"]
     operations = [operation for path, methods in paths.items() if path.startswith("/api/") for operation in methods.values()]
-    assert len(operations) == 29
+    assert len(operations) == 30  # 23 Bloque 02 + complete + 3 orientación/distritos + analyze, verify, live
     assert all({"FirebaseIDToken": []} in operation["security"] for operation in operations)
     assert all("422" in operation["responses"] for operation in operations)
     assert client.get("/docs").status_code == 200

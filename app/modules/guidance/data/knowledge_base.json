@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "curated_at": "2026-12-12",
+  "curation_notes": "Extractos literales seleccionados de la NTS N.° 211. Se incluyen solo contenidos de prevención ambiental, protección personal, participación comunitaria y derivación. Se excluyen definiciones de caso, signos clínicos, manejo, hidratación terapéutica, medicamentos y dosis. Las viñetas se reescriben como guiones. scripts/verify_knowledge.py comprueba cada línea contra el PDF oficial.",
+  "documents": {
+    "nts-211-2024": {
+      "title": "Norma Técnica de Salud para la Atención Integral de Pacientes con Dengue en el Perú",
+      "code": "NTS N.° 211-MINSA/DGIESP-2024",
+      "approval": "R.M. N.° 175-2024-MINSA",
+      "issuer": "Ministerio de Salud del Perú (MINSA), DGIESP/DPCEM",
+      "published": "2024-10",
+      "url": "https://bvs.minsa.gob.pe/local/MINSA/7497.pdf",
+      "local_file": "knowledge/7497.pdf",
+      "local_sha256": "1b52fbb11c8318a9bdf073ec10a33c85868f993c6b7daba826b3076fbd4a0725",
+      "license": "Documento oficial público. El documento no indica una licencia de reutilización."
+    }
+  },
+  "chunks": [
+    {
+      "id": "nts211-vector",
+      "document": "nts-211-2024",
+      "section": "5.1 Definiciones operativas (5.1.10, 5.1.14)",
+      "pages": [15],
+      "title": "Qué es el dengue y qué es un criadero",
+      "topics": ["dengue", "criadero", "zancudo", "mosquito", "aedes", "transmision"],
+      "text": "Criadero del zancudo: Lugar propicio para el desarrollo del zancudo.\nDengue: Es una enfermedad infecciosa aguda, de etiología viral, transmitida por la picadura de zancudos hembras infectadas del género Aedes, principalmente por Aedes aegypti, con predominancia en zonas tropicales y subtropicales."
+    },
+    {
+      "id": "nts211-transmision",
+      "document": "nts-211-2024",
+      "section": "5.1 Definiciones operativas (5.1.42, 5.1.45)",
+      "pages": [19],
+      "title": "Cómo y cuándo pica el zancudo transmisor",
+      "topics": ["transmision", "transmite", "contagia", "contagio", "contagiar", "pica", "hora", "picadura", "horario", "aedes", "aegypti", "albopictus", "vector", "mosquito", "zancudo"],
+      "text": "Transmisión de dengue: Transmisión que se produce a un huésped susceptible, través de la picadura de un zancudo hembra infectado (Aedes aegypti); estos zancudos pueden picar durante todo el día, preferentemente por la mañana en las primeras horas y en las últimas horas del atardecer.\nVector: El vector del dengue es el mosquito de la especie Aedes aegypti. Este mosquito es el principal transmisor del virus del dengue a los humanos. El Aedes albopictus es otra especie de mosquito que puede ser un vector potencial en algunas áreas donde está presente."
+    },
+    {
+      "id": "nts211-gratuidad",
+      "document": "nts-211-2024",
+      "section": "5.4 Gratuidad de la atención",
+      "pages": [22],
+      "title": "La atención del dengue es gratuita",
+      "topics": ["gratuito", "gratis", "atencion", "sis", "seguro", "establecimiento", "costo"],
+      "text": "La atención del dengue es gratuita en los establecimientos del Ministerio de Salud y DIRIS / DIRESA / GERESA.\nEl Seguro Integral de Salud (SIS), como parte de sus prestaciones, cubre las actividades especificadas en la Norma Técnica de Salud, que incluyen la atención a pacientes con dengue en establecimientos de salud del Ministerio de Salud (MINSA) y de las DIRIS/DIRESAS/GERESAS."
+    },
+    {
+      "id": "nts211-criaderos-familia",
+      "document": "nts-211-2024",
+      "section": "6.1.2 c) A) Prácticas saludables de eliminación de criaderos en la familia",
+      "pages": [25],
+      "title": "Cómo eliminar criaderos dentro de la casa",
+      "topics": ["criadero", "tanque", "barril", "recipiente", "agua", "florero", "maceta", "escurridor", "refrigerador", "balde", "tapar", "escobillar", "lavar", "arena"],
+      "text": "- Tapar todos los recipientes que contengan agua (tanques, barriles, entre otros).\n- Lavar y escobillar los interiores y bordes de los depósitos donde se almacena el agua.\n- Evitar que se acumule el agua en el escurridor de los platos, bandeja del refrigerador, sumideros de macetas y otros. Además, lavar y escobillar frecuentemente.\n- Mantener boca abajo los elementos útiles en desuso (baldes, frascos, tachos, entre otros).\n- Mantener limpios y tapados los tanques elevados de agua.\n- Cambiar el agua por arena húmeda en los floreros dentro de las viviendas, iglesia, cementerios o, de ser factible, emplear flores artificiales.\n- Cambiar el agua de las flores acuáticas y escobillar los bordes de los envases cada 3 días."
+    },
+    {
+      "id": "nts211-inservibles",
+      "document": "nts-211-2024",
+      "section": "6.1.2 c) B) Eliminación de criaderos intradomiciliarios",
+      "pages": [25],
+      "title": "Eliminar objetos en desuso que acumulan agua",
+      "topics": ["inservibles", "desuso", "llanta", "lata", "botella", "coco", "patio", "huerta", "lluvia", "basura"],
+      "text": "- Eliminar frecuentemente todos los objetos en desuso (inservibles) que puedan acumular el agua de la lluvia (latas, botellas vacías, cáscara de coco, llantas, depósitos descartables, entre otros) del patio, huerta o alrededor de la vivienda.\n- Eliminar los objetos en desuso de las instituciones públicas y privadas, mercados, cementerios, entre otros; así como en los espacios públicos."
+    },
+    {
+      "id": "nts211-proteccion-personal",
+      "document": "nts-211-2024",
+      "section": "6.1.2 c) C) Prácticas saludables de protección personal (extracto)",
+      "pages": [25],
+      "title": "Cómo protegerse de las picaduras",
+      "topics": ["repelente", "deet", "ropa", "manga", "mosquitero", "malla", "ventana", "puerta", "picadura", "gestacion", "lactancia", "ninos", "proteccion"],
+      "text": "- Vestirse con ropa que cubra la piel expuesta del cuerpo (pantalón, mangas largas, entre otras prendas).\n- Utilizar repelentes de zancudos sobre la piel expuesta y en la ropa. Se recomienda utilizar repelentes que contienen N,N-dietil-meta-toluamida (DEET), los cuales son seguros en su aplicación durante el periodo de gestación, periodo de lactancia y en niños mayores de 2 meses de edad.\n- Usar mallas en puertas y ventanas para evitar que los miembros de la familia estén expuestas al vector.\n- Utilizar mosquiteros para dormir y evitar que la familia este expuesta al vector."
+    },
+    {
+      "id": "nts211-repelente-etiqueta",
+      "document": "nts-211-2024",
+      "section": "6.2.3 Medidas generales y preventivas (extracto)",
+      "pages": [53],
+      "title": "Uso de repelentes según la etiqueta",
+      "topics": ["repelente", "deet", "etiqueta", "fabricante", "aplicacion", "mosquitero", "vestimenta"],
+      "text": "- Consejería respecto a los cuidados para evitar picaduras del vector, como el uso de vestimenta que cubra la piel expuesta, el uso diario de repelentes y uso de mosquitero.\n- La aplicación es de acuerdo con lo descrito por el fabricante en la etiqueta del repelente."
+    },
+    {
+      "id": "nts211-ficha-10-minutos",
+      "document": "nts-211-2024",
+      "section": "6.1.2 c) C) y Anexo N.° 07 Ficha 10 minutos contra el dengue",
+      "pages": [25, 89],
+      "title": "Autoevaluación familiar: Ficha 10 minutos contra el dengue",
+      "topics": ["ficha", "10 minutos", "autoevaluacion", "revisar", "inspeccion", "semanal", "criadero", "larva", "tanque", "bebedero", "olla"],
+      "text": "Orientar a las familias sobre la autoevaluación familiar, a través de la aplicación y uso de la “Ficha 10 minutos contra el Dengue” (Ver Anexo N.° 07), que vigila los diferentes criaderos potenciales existentes dentro de casa, tanques altos, tanques bajos, floreros, llantas, bebederos de animales, ollas, latas, entre otros.\nLa ficha de autoevaluación familiar es una herramienta de seguimiento de los objetos que encuentres en tu casa y son potenciales criaderos de zancudos."
+    },
+    {
+      "id": "nts211-familias-brote",
+      "document": "nts-211-2024",
+      "section": "Anexo N.° 06 Acciones de promoción de la salud en brotes: familias y población general (extracto)",
+      "pages": [87],
+      "title": "Qué pueden hacer las familias durante un brote",
+      "topics": ["brote", "familia", "fumigacion", "larvario", "insecticida", "autoinspeccion", "semanal", "personal de salud", "campana"],
+      "text": "- Promover la participación activa de las familias en el recojo y eliminación de criaderos de sus viviendas y de su entorno.\n- Involucrar a las familias en las acciones del antes, durante y después del proceso de fumigación, según lo informado.\n- Promover y capacitar a las familias en facilitar la conservación del insecticida para el control larvario en los recipientes con agua y semanalmente deben auto inspeccionar identificando y eliminando criaderos de zancudo en la vivienda.\n- Participar activamente desde sus domicilios y entornos en acciones de protección contra el dengue, como campañas de eliminación de criaderos, facilitar el ingreso del personal de salud para el trabajo de fumigación, control focal y educación, durante el tiempo recomendado por la autoridad sanitaria."
+    },
+    {
+      "id": "nts211-comunidad",
+      "document": "nts-211-2024",
+      "section": "6.1.2 b) Participación comunitaria en salud (extracto)",
+      "pages": [24],
+      "title": "Mejora del entorno comunitario",
+      "topics": ["comunidad", "vecinos", "limpieza", "faena", "campana", "municipio", "colegio", "barrio"],
+      "text": "Mejora del entorno comunitario: Las intervenciones deben darse mediante la movilización social con participación de los gobiernos locales. Entre ellas tenemos, faenas de limpieza, concursos interescolares de recojo y eliminación de criaderos de zancudos, entre otros, y campañas de recojo y eliminación de criaderos de zancudo en diferentes espacios del territorio."
+    },
+    {
+      "id": "nts211-pasos-prevencion",
+      "document": "nts-211-2024",
+      "section": "Anexo N.° 08 Mensajes clave: pasos para la prevención del dengue",
+      "pages": [91],
+      "title": "Pasos para la prevención del dengue",
+      "topics": ["prevencion", "pasos", "recipiente", "tapar", "lavar", "escobillar", "criadero", "fumigacion", "gratuito"],
+      "text": "- Lava, escobilla y tapa bien los recipientes donde almacenan agua.\n- Eliminar los potenciales criaderos de zancudo puede salvar tu vida.\n- Permite el ingreso del personal de salud durante las campañas de prevención, control de potenciales criaderos de zancudos y fumigación.\n- La atención del dengue, zika y chikungunya es gratuita."
+    },
+    {
+      "id": "nts211-lugares-criaderos",
+      "document": "nts-211-2024",
+      "section": "Anexo N.° 08 Mensajes clave: criaderos del zancudo",
+      "pages": [91],
+      "title": "Dónde se encuentran los criaderos",
+      "topics": ["criadero", "donde", "lavatorio", "bidon", "balde", "bebedero", "bambu", "planta acuatica", "tanque", "llanta", "botella", "lata", "florero", "cementerio", "coco", "cacao", "cerco", "piscina"],
+      "text": "El dengue es una enfermedad transmitida por la picadura del zancudo Aedes aegypti, que se reproduce en recipientes u objetos que almacenan agua, llamados criaderos de zancudos. Los criaderos pueden estar en:\n- Lavatorios, bidones o baldes.\n- Bebedero de animales.\n- Bambú y plantas acuáticas.\n- Tanques sin tapa.\n- Llantas, botellas y latas.\n- Floreros en el hogar y en cementerios.\n- Cáscara de coco y de cacao.\n- Cercos con pedazos de botellas.\n- Piscinas armables.\nIdentifica los criaderos del zancudo en tu casa, lávalos constantemente o deséchalos para evitar la enfermedad del dengue."
+    },
+    {
+      "id": "nts211-mensajes-generales",
+      "document": "nts-211-2024",
+      "section": "Anexo N.° 08 Mensajes clave: ¿Sabías que? y mensajes generales",
+      "pages": [92],
+      "title": "Floreros, plantas acuáticas, cementerios y zonas endémicas",
+      "topics": ["bambu", "planta acuatica", "florero", "arena", "cementerio", "camposanto", "envase", "mosquitero", "endemica", "viaje", "repelente"],
+      "text": "- En el caso del bambú y otras plantas acuáticas, son criaderos de zancudos que transmiten el dengue.\n- Importante: Reemplaza el agua de tus floreros por arena húmeda.\n- Si vas a los cementerios o camposantos, sigue estas recomendaciones para prevenir el dengue: Reemplaza el agua de los floreros por arena húmeda.\n- Revisa los envases vacíos para evitar la acumulación de agua y evitar posibles brotes de dengue.\n- Si vives en una zona endémica, protege puertas y ventanas con mosquiteros.\n- Si vives o viajas a una zona endémica usa repelente y ropa manga larga."
+    },
+    {
+      "id": "nts211-derivacion",
+      "document": "nts-211-2024",
+      "section": "Anexo N.° 06 (población general) y Anexo N.° 08 (síntomas y central 113)",
+      "pages": [87, 90, 91],
+      "title": "Ante fiebre o síntomas: acudir al establecimiento de salud",
+      "topics": ["derivacion", "establecimiento", "113", "automedicacion"],
+      "referral_only": true,
+      "text": "Comunicar la presencia de fiebre, acudir inmediatamente al establecimiento de salud (ES) más cercano y seguir las recomendaciones del personal de salud para reducir el riesgo de transmisión de la enfermedad.\nNo te automediques.\nPara más información llamar gratis a la Central de información y orientación 113 Salud, las 24 horas del día, los 365 días del año."
+    }
+  ]
+}

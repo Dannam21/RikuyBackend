@@ -4,7 +4,9 @@ from app.modules.common import Page, page, resource_id, utc_now
 from app.modules.consents.schemas import ConsentPurpose
 from app.modules.consents.service import require_consent
 from app.modules.homes.service import owned_home
-from app.modules.inspections.schemas import Inspection, InspectionInput, InspectionMode, InspectionStatus
+from app.modules.inspections.schemas import (
+    CompleteInput, Inspection, InspectionInput, InspectionMode, InspectionStatus,
+)
 from app.modules.rooms.service import require_room
 
 PURPOSE_BY_MODE = {
@@ -45,19 +47,42 @@ class InspectionService:
             reader, self.uid, PURPOSE_BY_MODE[mode], self.notice_version, grant_id=grant_id
         )
 
-    async def require_processing(self, transaction: Transaction, inspection_id: str) -> Document:
-        """Check whether an active inspection still authorizes processing."""
-        inspection = await self._owned(transaction, inspection_id)
+    async def require_processing(
+        self, reader: Reader, inspection_id: str, mode: InspectionMode | None = None
+    ) -> Document:
+        """Guard for processors before processing and inside a result-write transaction."""
+        inspection = await self._owned(reader, inspection_id)
         if inspection["status"] != InspectionStatus.IN_PROGRESS:
             raise api_error(409, "invalid_inspection_transition")
-        await self.check_processing_scope(transaction, inspection)
-        return inspection
-
-    async def check_processing_scope(self, reader: Reader, inspection: Document) -> None:
+        if mode is not None and inspection["mode"] != mode:
+            raise api_error(409, "invalid_inspection_mode")
         await self._authorize_processing(
             reader, inspection["home_id"], inspection["room_id"], inspection["mode"],
             grant_id=inspection["grant_id"],
         )
+        return inspection
+
+    async def authorize_media(self, inspection_id: str, mode: InspectionMode) -> Document:
+        return await self.require_processing(self.repository, inspection_id, mode)
+
+    async def save_report(self, inspection_id: str, mode: InspectionMode, report: Document) -> None:
+        """Persist only the structured report, re-checking ownership, state and consent atomically."""
+
+        async def save(transaction: Transaction) -> None:
+            inspection = await self.require_processing(transaction, inspection_id, mode)
+            transaction.set(f"{inspection_path(inspection_id)}/reports/{report['id']}", report)
+            if report["kind"] == "analysis":
+                inspection.update(
+                    findings_count=inspection["findings_count"] + len(report["findings"]),
+                    latest_report=report,
+                )
+            inspection["updated_at"] = utc_now()
+            transaction.set(inspection_path(inspection_id), inspection)
+
+        await self.repository.atomic(save)
+
+    async def complete(self, inspection_id: str, body: CompleteInput) -> Document:
+        return await self._transition(inspection_id, InspectionStatus.COMPLETED, result=body.result)
 
     async def create(self, body: InspectionInput) -> Document:
         inspection_id = resource_id()
@@ -75,8 +100,8 @@ class InspectionService:
 
         return await self.repository.atomic(create)
 
-    async def get(self, inspection_id: str, *, reader: Reader | None = None) -> Document:
-        return await self._owned(reader if reader is not None else self.repository, inspection_id)
+    async def get(self, inspection_id: str) -> Document:
+        return await self._owned(self.repository, inspection_id)
 
     async def list(self, limit: int, cursor: str | None) -> Page[Inspection]:
         rows = await self.repository.list("inspections", {"owner_uid": self.uid}, limit + 1, cursor)
@@ -88,7 +113,9 @@ class InspectionService:
     async def cancel(self, inspection_id: str) -> Document:
         return await self._transition(inspection_id, InspectionStatus.CANCELLED)
 
-    async def _transition(self, inspection_id: str, target: InspectionStatus) -> Document:
+    async def _transition(
+        self, inspection_id: str, target: InspectionStatus, *, result: str | None = None
+    ) -> Document:
         async def transition(transaction: Transaction) -> Document:
             inspection = await self._owned(transaction, inspection_id)
             if target not in TRANSITIONS.get(inspection["status"], ()):
@@ -102,9 +129,9 @@ class InspectionService:
             inspection.update(status=target.value, updated_at=now)
             if target == InspectionStatus.IN_PROGRESS:
                 inspection["started_at"] = now
-            elif target == InspectionStatus.CANCELLED:
-                inspection.pop("analysis_attempt", None)
-                inspection.pop("analysis_expires_at", None)
+            if target == InspectionStatus.COMPLETED:
+                inspection["completed_at"] = now
+                inspection["result"] = result or ("pending_actions" if inspection["findings_count"] else "clean")
             transaction.set(inspection_path(inspection_id), inspection)
             return inspection
 

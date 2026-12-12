@@ -2,7 +2,7 @@
 
 Base local `http://127.0.0.1:8000`. Los orígenes permitidos por defecto son `http://localhost:3000` y `http://127.0.0.1:3000`. Configura `CORS_ORIGINS` como arreglo JSON de orígenes explícitos. La API admite `GET`, `POST`, `PATCH`, `PUT` y `DELETE` con `Authorization` y `Content-Type`. Los preflights `OPTIONS` los atiende FastAPI. Las respuestas privadas incluyen `Cache-Control: no-store`.
 
-## Autenticación en Next.js
+## Autenticación en el frontend (Vite + React + TypeScript)
 
 Inicializa el SDK cliente `firebase` con el objeto de configuración de la app web registrada en Firebase. Usa `createUserWithEmailAndPassword` para el registro o `signInWithEmailAndPassword` para iniciar sesión. Firebase gestiona las contraseñas. Cada petición privada envía el ID Token del usuario actual en `Authorization: Bearer <ID_TOKEN>`. Usa `getIdToken()` para obtenerlo. Si la sesión sigue vigente y el backend devuelve `token_expired`, prueba una sola renovación con `getIdToken(true)`. Ante `token_revoked`, solicita un nuevo inicio de sesión. [Configuración del proyecto y del proveedor](FIREBASE_SETUP.md#11-preparar-firebase-authentication) · [SDK web de Firebase](https://firebase.google.com/docs/auth/web/password-auth)
 
@@ -14,9 +14,7 @@ export async function rikuy(path: string, options: RequestInit = {}) {
   if (!user) throw new Error("Inicia sesión")
   const headers = new Headers(options.headers)
   headers.set("Authorization", "Bearer " + await user.getIdToken())
-  if (options.body && !(options.body instanceof FormData)) {
-    headers.set("Content-Type", "application/json")
-  }
+  if (options.body) headers.set("Content-Type", "application/json")
   const response = await fetch("http://127.0.0.1:8000" + path, { ...options, headers })
   if (response.status === 204) return undefined
   const result = await response.json()
@@ -39,10 +37,10 @@ Envía cuerpos en JSON. Los campos de entrada son los que figuran en esta tabla 
 | `GET /api/users/me` | — | 200 `UserProfile` |
 | `POST /api/users/me/profile` | `{display_name}` | 200 `UserProfile`, devuelve el perfil existente al repetir |
 | `PATCH /api/users/me/profile` | `{display_name}` | 200 `UserProfile` |
-| `POST /api/homes` | `{name, housing_type, household_size?}` | 201 `Home` |
+| `POST /api/homes` | `{name, housing_type, household_size?, ubigeo?}` | 201 `Home` |
 | `GET /api/homes` | `limit?`, `cursor?` | 200 página de `Home` activas propias |
 | `GET /api/homes/{home_id}` | — | 200 `Home` |
-| `PATCH /api/homes/{home_id}` | Uno o más campos de creación | 200 `Home` |
+| `PATCH /api/homes/{home_id}` | Uno o más campos de creación. `ubigeo: null` retira el distrito | 200 `Home` |
 | `DELETE /api/homes/{home_id}` | — | 204, archiva la vivienda y borra su ubicación |
 | `POST /api/homes/{home_id}/rooms` | `{name, room_type}` | 201 `Room` |
 | `GET /api/homes/{home_id}/rooms` | `limit?`, `cursor?` | 200 página de `Room` activas de esa vivienda |
@@ -59,12 +57,17 @@ Envía cuerpos en JSON. Los campos de entrada son los que figuran en esta tabla 
 | `GET /api/inspections/{inspection_id}` | — | 200 `Inspection` |
 | `POST /api/inspections/{inspection_id}/start` | Sin cuerpo o `{}` | 200 `Inspection` en `in_progress` |
 | `POST /api/inspections/{inspection_id}/cancel` | Sin cuerpo o `{}` | 200 `Inspection` en `cancelled` |
+| `POST /api/inspections/{inspection_id}/complete` | Sin cuerpo, `{}` o `{"result":"clean"\|"pending_actions"}` | 200 `Inspection` en `completed` |
+| `POST /api/inspections/{inspection_id}/analyze` | `{image_base64, mime_type, context?}` | 200 `AnalysisResponse` |
+| `POST /api/inspections/{inspection_id}/verify` | `{before_image_base64, after_image_base64, mime_type}` | 200 `VerificationResponse` |
+| `POST /api/live/session` | `{inspection_id}` | 200 `LiveSession` |
+| `GET /api/dengue/districts` | `query` de 2 a 50 caracteres | 200 lista de hasta 20 `DistrictMatch` |
 
 Una página tiene forma `{"items":[],"next_cursor":null}`. `limit` admite de 1 a 50 y vale 20 por defecto. Conserva el tamaño y la ruta en la siguiente solicitud, por ejemplo `GET /api/homes?limit=20&cursor=<next_cursor>`. Cuando `next_cursor` es `null` se llegó al final. El orden es por identificador ascendente.
 
 Los nombres y alias aceptan de 1 a 100 caracteres tras quitar espacios de los extremos. Usa nombres y alias sin datos como direcciones. `housing_type` admite `house`, `apartment` y `other`. `household_size` admite enteros de 1 a 100 o `null` para retirar el dato. `room_type` admite `kitchen`, `bathroom`, `bedroom`, `living_room`, `patio`, `garden`, `laundry`, `rooftop`, `water_storage` y `other`.
 
-Para ubicación, usa números finitos entre −90 y 90 para `latitude` y entre −180 y 180 para `longitude`. `accuracy_meters` admite números finitos desde 0 o `null`. `source` es `gps` o `manual`. Envía `captured_at` en ISO 8601 con zona horaria o deja que el servidor lo asigne. Envía `district_code` solo después de que el contrato futuro habilite su resolución oficial. El Bloque 02 devuelve `district_code: null` y `district_status: "pending"`.
+Para ubicación, usa números finitos entre −90 y 90 para `latitude` y entre −180 y 180 para `longitude`. `accuracy_meters` admite números finitos desde 0 o `null`. `source` es `gps` o `manual`. Envía `captured_at` en ISO 8601 con zona horaria o deja que el servidor lo asigne. El distrito de la vivienda se envía como `ubigeo` (6 dígitos) en `POST` o `PATCH /api/homes`. Se valida contra los distritos del dataset de vigilancia y se devuelve como `district_code` con `district_status: "resolved"`. Sin distrito, `district_code` es `null` y `district_status` es `"unresolved"`. El dataset solo contiene distritos con casos notificados entre 2000 y 2025, así que un distrito real sin casos registrados responde `invalid_ubigeo`.
 
 ## Respuestas de negocio
 
@@ -103,11 +106,15 @@ Las rutas privadas usan `{"detail":{"code":"consent_required"}}` como forma gene
 | 400 o 422 | `invalid_request`, cuerpo ilegible, campo inválido, adicional o faltante |
 | 401 | `authentication_required`, `invalid_token`, `token_expired`, `token_revoked` |
 | 403 | `user_disabled`, `consent_required`, `consent_changed` |
-| 404 | `profile_not_found`, `home_not_found`, `room_not_found`, `location_not_found`, `inspection_not_found`, `route_not_found` |
+| 413 | `image_too_large` (fotos o cuerpo de `analyze`/`verify`), `payload_too_large` (otros cuerpos mayores a 1 MiB) |
+| 415 | `unsupported_media`: el contenido real no es JPEG, PNG o WebP, no coincide con `mime_type` o el Base64 es inválido |
+| 404 | `profile_not_found`, `home_not_found`, `room_not_found`, `location_not_found`, `inspection_not_found`, `district_not_found`, `route_not_found` |
 | 405 | `method_not_allowed` |
-| 409 | `notice_version_mismatch`, `location_limit_reached`, `invalid_inspection_transition` |
+| 409 | `notice_version_mismatch`, `location_limit_reached`, `invalid_inspection_transition`, `invalid_inspection_mode` |
+| 422 | `invalid_request`, `invalid_ubigeo` |
 | 500 | `invalid_response` si el servidor detecta un contrato de salida inválido |
-| 503 | `auth_unavailable`, `firestore_unavailable` |
+| 502 | `analysis_failed`: Gemini no devolvió una salida válida y segura tras los reintentos |
+| 503 | `auth_unavailable`, `firestore_unavailable`, `media_processing_disabled`, `live_unavailable` |
 
 ## Flujo de registro a inspección
 
@@ -120,114 +127,131 @@ Las rutas privadas usan `{"detail":{"code":"consent_required"}}` como forma gene
 7. Envía `POST /api/inspections` con el identificador real devuelto, por ejemplo `{"home_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","mode":"images"}`. Envía `room_id` si se eligió un ambiente de esa vivienda. La respuesta incluye `id` y `status`.
 8. `start` cambia el estado a `in_progress` si siguen vigentes la vivienda, el ambiente y el mismo otorgamiento. `cancel` permite cancelar desde `created` o `in_progress`. Una revocación se envía con `{"granted":false}`. Si se otorga de nuevo, crea una inspección nueva.
 
-El Bloque 03 añade generación de detecciones para fotos y video sintéticos. Live, la resolución oficial de distritos y los riesgos geográficos se desarrollarán en bloques posteriores. [Swagger local](http://127.0.0.1:8000/docs) · [Roadmap](ROADMAP.md)
+Con la versión 0.4.0, una inspección `images` en `in_progress` puede analizar fotos (`analyze`), verificar correcciones (`verify`) y completarse (`complete`). Una inspección `live` en `in_progress` obtiene un token efímero en `POST /api/live/session`. El análisis de video y los riesgos geográficos siguen pendientes. [Swagger local](http://127.0.0.1:8000/docs) · [Roadmap](ROADMAP.md)
 
-## Análisis multimodal del Bloque 03
+## Orientación preventiva (Bloque 03A)
 
 | Método y ruta | Entrada | Respuesta |
 | --- | --- | --- |
-| `POST /api/inspections/{inspection_id}/analyze/images` | `multipart/form-data` con una parte `images` por archivo | 200 `InspectionSummary` |
-| `POST /api/inspections/{inspection_id}/analyze/video` | `multipart/form-data` con una parte `video` | 200 `InspectionSummary` |
-| `GET /api/inspections/{inspection_id}/detections` | `limit?` y `cursor?` | 200 página de `Detection` |
-| `GET /api/inspections/{inspection_id}/detections/{detection_id}` | — | 200 `Detection` |
-| `GET /api/inspections/{inspection_id}/summary` | — | 200 `InspectionSummary` |
-| `GET /api/ai/demo/{sample}` | `photo`, `alternate` o `video` | 200 cuerpo binario sintético en modo demo |
+| `POST /api/guidance/ask` | `{"question": "3-500 caracteres", "ubigeo": "6 dígitos, opcional"}` | `GuidanceAnswer` |
+| `GET /api/dengue/districts/{ubigeo}` | — | `DistrictStats` o 404 `district_not_found` |
 
-Todas requieren Firebase ID Token. El ejemplo de `fetch` deja que el navegador forme el boundary. El modo demo se habilita desde el backend y acepta bytes exactos de `/api/ai/demo/{sample}`. Las cargas de hogares permanecen bloqueadas. Fotos y video están implementados y probados localmente con dobles. Su ejecución con el proveedor y la clave del equipo sigue pendiente. La cámara no tiene endpoint en esta versión.
+`GuidanceAnswer.mode` puede tomar estos valores:
 
-Límites por defecto de fotos: 1 a 5 archivos JPEG, PNG o WEBP estáticos, 5 MiB por archivo y 10 MiB en total. Límites de video: un MP4 de hasta 12 MiB y 60 segundos. `image_index` comienza en cero y corresponde al orden de partes `images`. `timestamp_seconds` es un número aproximado sobre el fragmento o `null`. `timestamp_is_approximate` vale `true` cuando hay tiempo localizado.
+- `generated`: respuesta redactada por IA a partir de las fuentes.
+- `extractive`: fragmentos oficiales literales.
+- `referral`: derivación al establecimiento de salud ante síntomas o medicamentos.
+- `no_coverage`: la base no cubre la pregunta.
 
-Una inspección en `created` o `in_progress` puede analizarse con el mismo consentimiento vigente con el que se creó. `start` es opcional antes de `analyze`. La validación de carga ocurre antes de reclamar el intento. Una respuesta aprobada cambia el estado a `completed`. La cancelación termina el intento y el resultado tardío queda descartado. Un fallo del proveedor o de validación de la respuesta marca `failed` cuando Firestore permite actualizar el estado. Si hay timeout del navegador, consulta `summary` antes de volver a solicitar la operación. Para recuperar un error terminal, crea una inspección nueva.
+El frontend debe identificar como IA las respuestas con `ai_generated: true`, mostrar `sources` (código, sección y páginas) y mostrar siempre `notice`. `model_status` toma los valores `disabled`, `used`, `unavailable`, `rejected_output` o `not_needed`. `district` resume los casos notificados del último año y del anterior, con la metodología y las limitaciones del dataset.
 
-### Ejemplo TypeScript
 
-Usa la función `rikuy` de la sección de autenticación para las rutas JSON. Para demostrar el flujo, obtiene los bytes sintéticos del backend. El navegador no envía su cámara al servidor.
+## Análisis con Gemini, verificación y Live (0.4.0)
+
+Todos los ejemplos son sintéticos.
+
+### `POST /api/inspections/{inspection_id}/analyze`
+
+Requiere una inspección propia en `in_progress`, con modo `images` y el mismo otorgamiento vigente de `image_analysis`. Envía la foto en Base64, sin el prefijo `data:`.
+
+```json
+{"image_base64": "/9j/4AAQSkZJRgABAQ...", "mime_type": "image/jpeg", "context": "inspection"}
+```
+
+`context` es `inspection` (por defecto) o `flood` (después de lluvias o una inundación). Respuesta 200:
+
+```json
+{
+  "findings": [
+    {"id": "f1", "object": "Balde azul", "status": "with_water", "explanation": "Se ve agua dentro y no tiene tapa.", "box": [330, 120, 980, 560]},
+    {"id": "f2", "object": "Florero", "status": "uncovered", "explanation": "Está destapado y puede juntar agua.", "box": [200, 640, 520, 820]}
+  ],
+  "summary": "En este ambiente hay un recipiente con agua que puede ser criadero del zancudo. Vacíalo, escobíllalo y tápalo.",
+  "model": "gemini-3.8-flash",
+  "ai_generated": true
+}
+```
+
+Reglas de la respuesta:
+
+- **`findings`:** máximo 6, ordenados por riesgo (`with_water`, `uncovered`, `uncertain`), con ids `f1` a `f6`.
+- **`box`:** opcional, en formato `[ymin, xmin, ymax, xmax]` con valores de 0 a 1000. Para dibujarla, multiplica por `alto/1000` y `ancho/1000` de la foto mostrada.
+- **Modo demo** (`GEMINI_DEMO_MODE=true`): devuelve este mismo ejemplo con `"model": "demo"` y `"ai_generated": false`.
+- **Persistencia:** cada análisis guarda el reporte estructurado, suma los hallazgos a `findings_count` y actualiza `Inspection.latest_report`.
+
+### `POST /api/inspections/{inspection_id}/verify`
+
+Tiene los mismos requisitos que `analyze`. Ambas fotos van en una sola solicitud temporal. El backend usa como contexto los hallazgos del último análisis guardado en la inspección.
+
+```json
+{"before_image_base64": "/9j/4AAQ...", "after_image_base64": "/9j/4AAQ...", "mime_type": "image/jpeg"}
+```
+
+```json
+{"result": "corrected", "findings": [], "summary": "En la foto de después ya no se ve agua en el recipiente.", "model": "gemini-3.8-flash", "ai_generated": true}
+```
+
+`result` es `corrected`, `not_corrected` o `needs_review`. Si la foto de después tiene algún hallazgo, incluso `uncertain`, el backend convierte `corrected` en `needs_review`.
+
+### `POST /api/inspections/{inspection_id}/complete`
+
+Envía `{}` o `{"result": "pending_actions"}`. Sin `result`, el backend usa `pending_actions` si `findings_count > 0` y `clean` en caso contrario. Respuesta: `Inspection` con `"status": "completed"`, `completed_at` y `result`. Desde un estado distinto de `in_progress` responde 409 `invalid_inspection_transition`.
+
+`Inspection` incluye ahora dos campos más:
+
+```json
+{"result": "pending_actions", "latest_report": {"id": "0006127a1b2c3d4e9f8e7d6c5b4a3921", "kind": "analysis", "context": "inspection", "result": null, "findings": [{"id": "f1", "object": "Balde azul", "status": "with_water", "explanation": "Se ve agua dentro y no tiene tapa.", "box": [330, 120, 980, 560]}], "summary": "Hay un balde con agua.", "model": "gemini-3.8-flash", "created_at": "2026-12-12T15:00:00Z"}}
+```
+
+### `POST /api/live/session`
+
+Requiere una inspección propia en `in_progress`, con modo `live` y el consentimiento `live_camera_analysis` vigente.
+
+```json
+{"inspection_id": "cccccccccccccccccccccccccccccccc"}
+```
+
+```json
+{"token": "auth_tokens/abc123sintetico", "model": "gemini-4-live", "expires_at": "2026-12-12T15:15:00Z"}
+```
+
+El token sirve para una sola conexión:
+
+- La conexión debe abrirse durante el primer minuto.
+- El token vence a los 15 minutos.
+- El backend fija la configuración: modelo, audio con transcripción, instrucción de Rikuy y herramienta `reportar_criadero`. No hay reanudación de sesión; si se corta, pide un token nuevo.
+
+Uso orientativo en el navegador con `@google/genai`. Confirma los nombres de métodos en la versión del SDK que use el frontend:
 
 ```typescript
-type Mode = "images" | "video"
-type Sample = "photo" | "alternate" | "video"
+import { GoogleGenAI, Modality } from "@google/genai"
 
-async function synthetic(sample: Sample) {
-  const user = getAuth().currentUser
-  if (!user) throw new Error("Inicia sesión")
-  const response = await fetch("http://127.0.0.1:8000/api/ai/demo/" + sample, {
-    headers: { Authorization: "Bearer " + await user.getIdToken() },
-  })
-  if (!response.ok) throw new Error("Muestra de demo no disponible")
-  return response.blob()
-}
-
-async function createInspection(homeId: string, mode: Mode, roomId?: string) {
-  return rikuy("/api/inspections", {
-    method: "POST",
-    body: JSON.stringify({ home_id: homeId, room_id: roomId, mode }),
-  })
-}
-
-async function sendPhotos(inspectionId: string, signal?: AbortSignal) {
-  const form = new FormData()
-  form.append("images", await synthetic("photo"), "demo-photo.png")
-  form.append("images", await synthetic("alternate"), "demo-alternate.png")
-  return rikuy("/api/inspections/" + inspectionId + "/analyze/images", {
-    method: "POST", body: form, signal,
-  })
-}
-
-async function sendVideo(inspectionId: string, signal?: AbortSignal) {
-  const form = new FormData()
-  form.append("video", await synthetic("video"), "demo-video.mp4")
-  return rikuy("/api/inspections/" + inspectionId + "/analyze/video", {
-    method: "POST", body: form, signal,
-  })
-}
-
-const detections = (id: string, cursor?: string) =>
-  rikuy("/api/inspections/" + id + "/detections?limit=10" +
-    (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""))
-const summary = (id: string) => rikuy("/api/inspections/" + id + "/summary")
-const cancel = (id: string) => rikuy("/api/inspections/" + id + "/cancel", { method: "POST" })
+const { token, model } = await rikuy("/api/live/session", { method: "POST", body: JSON.stringify({ inspection_id }) })
+const ai = new GoogleGenAI({ apiKey: token, httpOptions: { apiVersion: "v1beta" } })
+const session = await ai.live.connect({
+  model,
+  config: { responseModalities: [Modality.AUDIO] },
+  callbacks: {
+    onmessage: (message) => {
+      // message.toolCall?.functionCalls → { name: "reportar_criadero", args: { objeto, estado, consejo } }
+      // responde con session.sendToolResponse({ functionResponses: [{ id, name, response: { ok: true } }] })
+    },
+  },
+})
+// Envía 1 fotograma JPEG por segundo con session.sendRealtimeInput({ video: { data: base64, mimeType: "image/jpeg" } })
 ```
 
-Deshabilita el botón de iniciar mientras esperas. Presenta un estado de carga sin estimación de porcentaje inventada. Para cancelar, envía `cancel(id)` y usa un `AbortController` para liberar la espera local. Si el servidor ya registró un estado terminal, consulta `summary(id)`. Presenta las recomendaciones como orientación y deja visibles sus fuentes y limitaciones.
+Errores:
 
-### Detecciones y resumen
+- 403 `consent_required` o `consent_changed`.
+- 404 `inspection_not_found`.
+- 409 `invalid_inspection_transition` o `invalid_inspection_mode`.
+- 503 `live_unavailable` (Gemini deshabilitado o el proveedor rechazó el token).
 
-`Detection` incluye `id`, `inspection_id`, `home_id`, `room_id`, `classification`, `category`, `object_name`, `observation`, `visible_evidence`, `priority`, `uncertainty_reason`, `recommendation`, `knowledge_source_ids`, `image_index`, `timestamp_seconds`, `timestamp_is_approximate`, `region`, `created_at`, `model_version` y `prompt_version`. Una recomendación contiene `kind`, `text`, `knowledge_id`, `source_id`, `source_institution` y `source_url`. Estos cuatro últimos pueden ser nulos en indicaciones de revisión, reconocimiento o nueva captura.
-
-Categorías admitidas: `water_storage_container`, `bucket`, `tire`, `flowerpot`, `vase`, `bottle`, `animal_water_container`, `gutter`, `standing_water`, `uncovered_container`, `covered_container`, `discarded_object`, `drainage` y `other`. El enum de prioridad admite `high`, `medium`, `low` y `not_applicable`. Las prioridades describen acciones preventivas.
-
-Ejemplos sintéticos abreviados de cuatro detecciones. Representan el contrato y no inspecciones ejecutadas.
+### `GET /api/dengue/districts?query=piura`
 
 ```json
-[
-  {"classification":"potential_breeding_site","category":"bucket","object_name":"Balde","observation":"Se aprecia una posible acumulación de agua.","priority":"high","recommendation":{"kind":"preventive_action","text":"Si almacenas agua en ese recipiente, lávalo, escobíllalo y mantenlo bien tapado.","knowledge_id":"wash_cover_storage","source_id":"minsa_criaderos","source_url":"https://www.gob.pe/21594-dengue-que-son-los-criaderos"},"image_index":0,"timestamp_seconds":null},
-  {"classification":"needs_review","category":"tire","object_name":"Llanta","observation":"El interior queda fuera de vista.","priority":"medium","recommendation":{"kind":"review","text":"Revisa el objeto desde un ángulo más cercano y seguro."},"image_index":0,"timestamp_seconds":null},
-  {"classification":"no_visible_risk","category":"covered_container","object_name":"Recipiente con tapa","observation":"La abertura parece cubierta en la toma.","priority":"not_applicable","recommendation":{"kind":"positive","text":"Mantén la condición favorable y vuelve a revisar el área."},"image_index":1,"timestamp_seconds":null},
-  {"classification":"insufficient_evidence","category":"other","object_name":"Área u objeto sin identificar","observation":"La iluminación limita la revisión.","priority":"not_applicable","recommendation":{"kind":"capture_again","text":"Obtén una toma más clara, cercana y bien iluminada."},"image_index":1,"timestamp_seconds":null}
-]
+[{"ubigeo": "200101", "district": "PIURA", "province": "PIURA", "department": "PIURA"}]
 ```
 
-Ejemplo de consulta de resumen antes del análisis. En `completed`, las observaciones prioritarias son hasta cinco detecciones de prioridad alta o media y las recomendaciones se devuelven sin duplicados.
-
-```json
-{"inspection_id":"cccccccccccccccccccccccccccccccc","home_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","room_id":null,"mode":"images","status":"created","created_at":"2026-12-12T10:00:00Z","completed_at":null,"total_findings":0,"potential_breeding_sites_count":0,"needs_review_count":0,"no_visible_risk_count":0,"insufficient_evidence_count":0,"priority_observations":[],"recommendations":[],"limitations":[]}
-```
-
-### Errores adicionales
-
-Se conserva el formato `{"detail":{"code":"..."}}`.
-
-| HTTP | Códigos adicionales |
-| --- | --- |
-| 400 | `invalid_multipart` |
-| 403 | `private_media_blocked` |
-| 404 | `detection_not_found`, `demo_not_available` |
-| 408 | `upload_timeout` |
-| 409 | `inspection_mode_mismatch`, `inspection_cancelled`, `inspection_already_processed`, `analysis_in_progress`, `analysis_attempt_expired`, `analysis_disconnected` |
-| 413 | `media_too_large`, `too_many_files`, `image_dimensions_exceeded`, `video_dimensions_exceeded`, `video_duration_exceeded` |
-| 415 | `multipart_required`, `unsupported_image`, `unsupported_video` |
-| 422 | `empty_media`, `unexpected_media_field`, `invalid_image`, `invalid_video`, `gemini_safety_blocked` |
-| 429 | `analysis_busy`, `analysis_user_busy`, `analysis_rate_limited`, `gemini_quota_exhausted` |
-| 502 | `gemini_invalid_response`, `gemini_unknown_source`, `gemini_provider_error` |
-| 503 | `gemini_disabled`, `gemini_key_missing`, `gemini_model_unavailable`, `gemini_invalid_credentials`, `gemini_unavailable`, `gemini_network_error` |
-| 504 | `gemini_timeout` |
+Devuelve hasta 20 coincidencias: primero los distritos que empiezan con el texto, luego los que lo contienen y al final las coincidencias por provincia o departamento. La búsqueda ignora tildes. Es privada, como el resto de `/api` (`SECURITY.md`).

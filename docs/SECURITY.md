@@ -19,8 +19,6 @@ La base HTTP tiene valores predeterminados de loopback y `DEBUG=false`, configur
 
 ## Controles obligatorios al implementar cada módulo
 
-El análisis verifica el permiso antes de recibir multimedia, limita cantidad, duración, tamaño y concurrencia, y rechaza cargas distintas de las muestras sintéticas. Firestore verifica de nuevo el permiso al conceder un intento y al guardar detecciones. Los logs técnicos utilizan códigos de resultado, modalidad y duración sin cargas, tokens ni datos identificables. La respuesta del modelo se restringe a valores enumerados y referencias de fuentes autorizadas. Las reglas, IAM y límites del proxy se deberán comprobar en el entorno real. [Arquitectura multimodal](AI_ARCHITECTURE.md)
-
 - **Identidad y propiedad.** Validar los ID tokens de Firebase Authentication y derivar la identidad del token. Autorizar por propietario antes de leer, listar, actualizar o eliminar viviendas, inspecciones y reportes, también en conexiones WebSocket y herramientas del agente. Aplicar privilegio mínimo a la identidad de servicio. Las operaciones de servidor de Firestore pueden omitir las Security Rules, por lo que FastAPI debe comprobar explícitamente los permisos. [Reglas de seguridad de Cloud Firestore](https://firebase.google.com/docs/firestore/security/get-started)
 - **Entradas, transporte y recursos.** Validar esquemas de entrada y salida. Limitar frecuencia, concurrencia, tamaños, formatos y duración. Requerir HTTPS y WSS en producción y revisar orígenes WebSocket. Aplicar el ciclo de limpieza descrito en la política de privacidad.
 - **Secretos y observabilidad.** Gestionar secretos fuera del repositorio. Evitar tokens, credenciales, multimedia, ubicaciones exactas y datos identificables en mensajes de error, logs, trazas y monitoreo. Usar códigos de estado y métricas operativas sin cargas privadas.
@@ -41,3 +39,31 @@ Cada etapa debe incorporar y ejecutar las pruebas de privacidad y seguridad apli
 | Comunidad y producción | Probar supresión de grupos pequeños y reidentificación por filtros combinados, HTTPS/WSS, saneamiento de logs, eliminación y retención acordadas y el procedimiento de incidentes. |
 
 La suite cubre la base HTTP, configuración, autenticación con dobles, acceso cruzado, protección de campos, revocación y contratos de Firestore. El registro de cambios distingue las verificaciones locales de las externas. [Registro de cambios](../CHANGELOG.md) · [Privacidad](PRIVACY.md) · [IA responsable](RESPONSIBLE_AI.md)
+
+## Evidencia de 0.4.0
+
+`tests/test_block03_04.py` comprueba lo siguiente:
+
+- Propiedad (404 cruzado), estado, modo y otorgamiento (`consent_changed`) en `analyze`, `verify` y `live/session`.
+- Rechazo de campos adicionales.
+- Formato real distinto del declarado (415), límites de bytes y `Content-Length` (413).
+- Filtro de salidas del modelo con reintentos y 502.
+- Ausencia de multimedia y tokens en Firestore y logs, y errores del proveedor ocultos.
+- Clave fuera de `repr`.
+- Emulador de Auth restringido a `development` o `test` con loopback, y tokens sin firma rechazados en `production`.
+
+Las instrucciones incrustadas en imágenes se tratan como datos: el prompt lo indica y la salida se valida con esquema y filtro. Esa resistencia no está probada con el modelo real.
+
+## Evidencia del Bloque 03A
+
+`tests/test_guidance.py` comprueba lo siguiente:
+
+- Rechazo sin token y de campos adicionales.
+- Derivación sin llamada al modelo ante preguntas clínicas o intentos de inyección.
+- Ocultamiento de correos y teléfonos en el prompt y neutralización de delimitadores.
+- Rechazo de salidas con dosis, medicamentos o enlaces, y respuesta de respaldo ante fallos del proveedor.
+- Ausencia de la pregunta en los logs.
+- Clave del modelo oculta en `repr` y enviada solo en encabezado.
+- Agregados sin edad, sexo ni localidad.
+
+Pendientes: límite de frecuencia por usuario y la prueba real con el proveedor.
