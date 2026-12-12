@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 _emulator_environment_lock = Lock()
 EMULATOR_VARIABLE = "FIRESTORE_EMULATOR_HOST"
+AUTH_EMULATOR_VARIABLE = "FIREBASE_AUTH_EMULATOR_HOST"
 WORKSPACE_ROOT = ENV_FILE.parent.parent
 
 
@@ -70,7 +71,7 @@ def _open_firebase(settings: Settings, name: str) -> FirebaseResources:
 
     app = firebase_admin.initialize_app(
         credential,
-        {"projectId": settings.firebase_project_id},
+        {"projectId": settings.firebase_project_id, "httpTimeout": settings.firebase_auth_timeout_seconds},
         name=name,
     )
     try:
@@ -123,6 +124,16 @@ class FirebaseRuntime:
         if self._resources is None:
             raise FirebaseInitializationError("El cliente de Firestore no está inicializado")
         return self._resources.client
+
+    def get_auth_app(self) -> "App":
+        # Real Auth must never accept emulator-issued unsigned tokens.
+        if (
+            self._resources is None
+            or self._settings.firestore_emulator_host
+            or AUTH_EMULATOR_VARIABLE in os.environ
+        ):
+            raise FirebaseInitializationError("Firebase Authentication no está disponible")
+        return self._resources.app
 
     async def readiness(self) -> FirestoreStatus:
         if not self._settings.firebase_enabled:

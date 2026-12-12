@@ -2,13 +2,20 @@
 
 ## Medidas presentes
 
-La base HTTP tiene valores predeterminados de loopback y `DEBUG=false`, configuración validada, CORS con orígenes explícitos y pruebas de aceptación y rechazo de orígenes. `.gitignore` excluye archivos de entorno locales, claves y temporales. CORS regula solicitudes desde navegadores. La autenticación y la autorización de recursos requerirán controles propios.
+La base HTTP tiene valores predeterminados de loopback y `DEBUG=false`, configuración validada y CORS con orígenes explícitos. `.gitignore` excluye archivos de entorno locales, claves y temporales. Las rutas privadas exigen identidad Firebase y comprueban propiedad y consentimiento en los servicios.
 
 ## Firestore en la Parte 02
 
-- `firestore.rules` deniega el acceso directo a todos los documentos. Es una política local de referencia. Verifica las reglas efectivas en la consola y publica cualquier cambio con autorización. El SDK de servidor se rige por IAM y las futuras rutas privadas deberán verificar identidad, roles, permisos y propiedad en FastAPI. [Reglas de Firestore](https://firebase.google.com/docs/firestore/security/get-started)
-- Guarda las credenciales fuera del espacio de trabajo y usa una identidad de servicio con ADC en Cloud Run. Excluye `.env`, archivos de cuenta de servicio, llaves, cachés y logs de los ZIP. Las rutas explícitas se validan tras resolver enlaces. Deshabilita los logs de depuración del proveedor cuando puedan contener credenciales, identificadores o cargas privadas. [Gestión de claves](https://cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys) · [Guía de Firebase](FIREBASE_SETUP.md)
+- `firestore.rules` deniega todo acceso directo. Las reglas efectivas en la nube deben comprobarse por separado. El SDK servidor usa IAM. Las operaciones privadas de FastAPI usan el UID verificado y filtran cada colección por propietario o validan la vivienda asociada. [Reglas de Firestore](https://firebase.google.com/docs/firestore/security/get-started)
+- Guarda credenciales fuera del espacio de trabajo y usa ADC con una identidad de servicio en un futuro despliegue autorizado. Excluye `.env`, archivos de cuenta de servicio, llaves, cachés y logs de Git. Las rutas explícitas se validan tras resolver enlaces. Deshabilita los logs de depuración del proveedor cuando puedan contener datos privados. [Gestión de claves](https://cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys) · [Guía de Firebase](FIREBASE_SETUP.md)
 - `/ready` devuelve estados operativos y realiza una consulta acotada de lectura. El emulador se limita a desarrollo y pruebas con loopback y proyecto `demo-*`. Los tests unitarios sustituyen el SDK y la prueba de integración optativa usa solo el emulador.
+
+## Informe de controles del Bloque 02
+
+- **Identidad.** FastAPI exige un único encabezado Bearer y valida firma, proyecto y vigencia con Admin SDK fuera del bucle de eventos. Usa `check_revoked=True` en cada petición para rechazar usuarios deshabilitados y sesiones revocadas, a costa de una consulta a Auth. Ante errores del proveedor interrumpe el acceso con 503. La verificación de tokens emitidos por Firebase real queda pendiente. [Verificación](https://firebase.google.com/docs/auth/admin/verify-id-tokens) · [Revocación](https://firebase.google.com/docs/auth/admin/manage-sessions)
+- **Autorización y límites.** El UID se toma del ID Token. El cliente carece de operaciones para asignar roles y resultados. Solicitudes de recursos ajenos se responden igual que recursos ausentes. Se limitan las páginas, los campos y el tiempo de espera de los proveedores. Los cambios sensibles comparten transacciones con sus comprobaciones de propiedad y consentimiento.
+- **Datos privados.** Errores de validación y del proveedor omiten entradas privadas. Las respuestas privadas usan `no-store`. El arranque local deshabilita el access log de Uvicorn. El GPS tiene un documento privado independiente y se elimina al revocar o archivar según el alcance de la operación. [Privacidad](PRIVACY.md)
+- **Verificación pendiente para despliegue.** Comprobar IAM, reglas e índices efectivos, límites de solicitudes y tamaños en el punto de entrada, HTTPS y observabilidad sin datos privados en proxies o plataformas. Definir plazos de retención y supresión definitiva antes de admitir datos de hogares. El transporte multimedia sigue reservado hasta verificar los controles correspondientes.
 
 ## Controles obligatorios al implementar cada módulo
 
@@ -31,4 +38,4 @@ Cada etapa debe incorporar y ejecutar las pruebas de privacidad y seguridad apli
 | Agente y correcciones | Probar el rechazo de instrucciones incrustadas y llamadas a herramientas no autorizadas, la validación de resultados y que evidencia insuficiente no confirma una corrección. |
 | Comunidad y producción | Probar supresión de grupos pequeños y reidentificación por filtros combinados, HTTPS/WSS, saneamiento de logs, eliminación y retención acordadas y el procedimiento de incidentes. |
 
-Estos controles se implementan al llegar a su etapa. La suite verifica la base HTTP, la configuración local y los contratos de Firestore con dobles del SDK. [Privacidad](PRIVACY.md) · [IA responsable](RESPONSIBLE_AI.md)
+La suite cubre la base HTTP, configuración, autenticación con dobles, acceso cruzado, protección de campos, revocación y contratos de Firestore. El registro de cambios distingue las verificaciones locales de las externas. [Registro de cambios](../CHANGELOG.md) · [Privacidad](PRIVACY.md) · [IA responsable](RESPONSIBLE_AI.md)

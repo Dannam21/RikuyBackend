@@ -1,0 +1,19 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "homes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "owner_uid", "order": "ASCENDING"},
+        {"fieldPath": "status", "order": "ASCENDING"}
+      ]
+    }
+  ],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "private_locations",
+      "fieldPath": "homes",
+      "indexes": []
+    }
+  ]
+}

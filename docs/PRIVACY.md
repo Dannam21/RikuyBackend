@@ -4,9 +4,9 @@
 
 El backend actual expone metadatos del servicio y salud del proceso. La revisión de esta parte introduce políticas de diseño. La recepción de archivos, el consentimiento, el almacenamiento de reportes y las integraciones externas quedan pendientes de implementación y verificación.
 
-## Alcance de persistencia en la Parte 02
+## Alcance de persistencia del Bloque 02
 
-La infraestructura usa una lectura de disponibilidad sin contenido personal. Solo la prueba optativa del emulador escribe, con un marcador temporal sin datos personales y limpieza en `finally`. Las futuras escrituras requerirán repositorios con contratos de negocio, validación de contenido y autorización por recurso. Queda prohibido almacenar credenciales, contraseñas, tokens, respuestas crudas del modelo o datos personales ajenos a la finalidad. Los reportes de inspección pueden identificar indirectamente a un hogar y requerirán controles de acceso, retención y eliminación antes de habilitarse.
+La API almacena alias de perfil, datos básicos de vivienda y ambiente, decisiones de consentimiento y metadatos de inspección. El GPS se almacena aparte con finalidad de futura resolución distrital y evaluación geográfica. El titular puede borrar su ubicación en cualquier momento. La revocación de ubicación elimina todas sus coordenadas en la misma transacción. El archivado de vivienda elimina su ubicación y conserva registros y referencias históricas. La supresión completa y el alcance del borrado en respaldos quedan pendientes. [Modelo de datos](FIRESTORE_SCHEMA.md)
 
 ## Política obligatoria de multimedia
 
@@ -18,7 +18,7 @@ La prohibición de almacenamiento persistente cubre fotografías, videos, audios
 
 ## Consentimiento y minimización
 
-Informar de la finalidad, el uso de IA, los destinatarios de los datos y los límites del análisis antes de solicitar autorización para activar la cámara, procesar archivos u obtener ubicación. El permiso del navegador y el consentimiento informado son controles distintos. Diseñar un registro mínimo de aceptación que conserve finalidad, versión del aviso y momento, y un mecanismo accesible de revocación cuando corresponda. Probar que el flujo detiene el tratamiento cuando falta autorización o se revoca. Validar la base jurídica de cada tratamiento antes de habilitarlo.
+El frontend debe informar la finalidad, el uso de IA, los destinatarios y los límites antes de solicitar autorización. El permiso del navegador y el consentimiento del usuario son controles distintos. El backend guarda la última decisión independiente por finalidad, la versión del aviso y las fechas correspondientes. Para participar en pruebas locales se usa la versión técnica `mvp-1`. El equipo debe aprobar el contenido del aviso y la base jurídica antes de admitir datos de hogares. [Contrato API](API_CONTRACT.md)
 
 Orientar la captura hacia objetos y excluir rostros, documentos personales, menores y elementos ajenos a la prevención. Limitar el contenido enviado al proveedor a lo indispensable. Excluir nombres, correos, identificadores personales, geolocalización precisa y metadatos innecesarios de archivos, incluidos EXIF. Si el flujo no puede separar el material privado del contenido necesario, debe impedir su envío.
 
@@ -37,7 +37,7 @@ El panel comunitario publicará únicamente agregados. Excluir multimedia, nombr
 
 ## Gemini como proveedor externo
 
-La revisión documental orienta la Parte 06. Revalidar las fuentes antes de integrar y registrar el producto, proyecto, modelo, región, configuración, acceso humano, retención y condiciones contractuales que se usarán realmente.
+La revisión documental orienta los bloques 03 y 04. Revalidar las fuentes antes de integrar y registrar el producto, proyecto, modelo, región, configuración, acceso humano, retención y condiciones contractuales que se usarán realmente.
 
 - **Idoneidad del producto.** Verificar disponibilidad regional y alcance de las restricciones del proveedor para aplicaciones dirigidas a menores o con probabilidad de acceso por menores. Evaluar la audiencia real de Rikuy y documentar la decisión antes de habilitar el producto elegido. [Términos de Gemini API](https://ai.google.dev/gemini-api/terms)
 - **Modalidad gratuita y de pago.** Los términos de servicios gratuitos prevén el uso de entradas y salidas para mejorar productos y posible revisión humana. Los servicios de pago excluyen ese uso para mejora según sus términos, pero contemplan registros por seguridad, detección de abuso y divulgaciones exigidas. La política general de monitoreo indica 55 días para prompts, contexto y resultados. Confirmar su alcance sobre cada carga y modalidad seleccionada. Los términos de pago también contemplan almacenamiento transitorio o caché en países donde operen Google o sus agentes. [Términos de Gemini API](https://ai.google.dev/gemini-api/terms) · [Monitoreo de abuso de Gemini API](https://ai.google.dev/gemini-api/docs/usage-policies)

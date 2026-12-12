@@ -10,16 +10,16 @@ FastAPI sirve `GET /`, `GET /health`, Swagger UI, ReDoc y OpenAPI. `app/main.py`
 
 La multimedia se procesa de forma temporal. La persistencia de inspecciones en Firestore se limita a reportes estructurados validados. El procesamiento privado con Gemini queda condicionado a la comprobación documentada de proveedor, configuración y transferencias. Estas decisiones se aplicarán al implementar los módulos. [Privacidad](PRIVACY.md) · [Seguridad](SECURITY.md)
 
-## Arquitectura prevista
+## Arquitectura actual y futura
 
-El diagrama muestra el backend HTTP, la sonda de Firestore implementada en la Parte 02 y las conexiones de negocio previstas para etapas posteriores.
+Las líneas continuas representan flujos implementados localmente. Las punteadas representan integraciones de bloques posteriores.
 
 ```mermaid
 flowchart LR
     Browser["Frontend web Next.js"] -->|"HTTPS REST"| API["FastAPI"]
-    Browser -.->|"ID token"| Auth["Firebase Authentication"]
-    API -.->|"Validación de identidad"| Auth
-    API -->|"Lectura de readiness, al habilitar Firebase"| Firestore["Cloud Firestore"]
+    Browser -->|"Registro e inicio de sesión"| Auth["Firebase Authentication"]
+    API -->|"Validación y revocación"| Auth
+    API -->|"Sonda y datos de negocio"| Firestore["Cloud Firestore"]
     Reports["Reportes validados con Pydantic"] -.->|"Persistencia estructurada"| Firestore
     Browser -.->|"WebSocket de inspección"| Live["Sesiones en FastAPI"]
     API -.->|"Fotos y videos temporales"| Gemini["Gemini API"]
@@ -31,18 +31,18 @@ flowchart LR
     API -.-> Geo["Datos abiertos y análisis geográfico"]
 ```
 
-- **Identidad y persistencia.** El frontend obtendrá ID tokens de Firebase Authentication y FastAPI los validará antes de acceder a perfiles e inspecciones en Firestore. Firebase Cloud Messaging se evaluará para recordatorios compatibles con el navegador.
+- **Identidad y persistencia.** FastAPI valida ID Tokens de Firebase Authentication antes de acceder a datos de negocio. Firebase Cloud Messaging se evaluará para recordatorios compatibles con el navegador.
 - **Inspecciones.** Adaptadores para imágenes, video y cámara compartirán esquemas, clasificación de hallazgos, recomendaciones y planes de acción. El análisis visual expresará incertidumbre y circunscribirá los resultados al área observada.
 - **Sesiones en vivo.** FastAPI mantendrá sesiones con Gemini Live y enviará eventos de inspección por WebSocket. El módulo controlará frecuencia, duplicados y liberación de recursos. La reconexión de multimedia privada iniciará una sesión nueva sin retransmitir fotogramas anteriores.
 - **Conocimiento y datos abiertos.** La base de conocimiento recogerá fuentes oficiales con procedencia, actualización y cobertura. El agente consultará mediante herramientas con contratos y permisos explícitos. El módulo epidemiológico preservará la metodología de los datos distritales.
-- **Ubicación.** La futura ubicación de la vivienda provendrá del navegador con autorización o de selección manual. El servicio geográfico cruzará coordenadas con capas oficiales y devolverá exposición según la cobertura disponible, incluyendo la fecha, las limitaciones y la ausencia de datos cuando corresponda.
+- **Ubicación.** La API acepta coordenadas opcionales del navegador o de una selección manual con consentimiento. El cruce con capas oficiales queda pendiente e incluirá procedencia, fecha, cobertura y limitaciones.
 - **Multimedia y verificación.** Las fotos, videos, audios y fotogramas se procesarán preferentemente en memoria. Los temporales indispensables se eliminarán al terminar, también ante errores, cancelaciones y desconexiones. Para verificar una corrección se combinarán el hallazgo estructurado y la acción previa con una foto nueva temporal. Las comparaciones directas usarán dos fotos de una misma solicitud temporal.
 - **Privacidad.** Los módulos privados limitarán el acceso por identidad y vivienda. El panel comunitario publicará agregados y deberá evaluar reidentificación en grupos pequeños o mediante filtros combinados. [Privacidad](PRIVACY.md) · [Uso responsable de IA](RESPONSIBLE_AI.md)
 - **Separación de responsabilidades.** Los routers expondrán contratos Pydantic, los servicios aplicarán reglas de negocio, los repositorios encapsularán Firestore y los adaptadores encapsularán servicios externos. Las integraciones se incorporarán junto con sus pruebas. El posible despliegue en Cloud Run se evaluará en la etapa de entrega.
 
 ## Integración en la Parte 02
 
-El código acumulado y su entorno virtual de desarrollo se usan desde `D:\RIKUY\backend`. Las copias ZIP conservan los entregables por etapa. [Flujo de desarrollo](../AGENTS.md)
+El código y el entorno virtual de desarrollo se usan desde `D:\RIKUY\backend`. Git y GitHub conservan el historial de los bloques. [Flujo de desarrollo](../AGENTS.md)
 
 Cada `lifespan` de FastAPI administra un `FirebaseRuntime`. Con Firebase habilitado, un hilo de trabajo prepara credenciales y construye una aplicación de Firebase con nombre propio y un cliente asíncrono para el ID de base configurado. El cliente ejecuta sus operaciones de red en el bucle de FastAPI. `get_firestore_client()` devuelve la misma instancia a los servicios del proceso. La inicialización concurrente del mismo runtime se serializa. Al terminar, se cierra el transporte gRPC si fue creado y se elimina la aplicación Firebase que pertenece a ese runtime. Cada reinicio, worker y contexto de pruebas inicia su propio ciclo. La referencia interna al transporte perezoso se concentra en `client.py` y debe revisarse al actualizar el cliente de Firestore. [Referencia del cliente asíncrono](https://firebase.google.com/docs/reference/admin/python/firebase_admin.firestore_async)
 
@@ -52,16 +52,14 @@ La sonda hace `get()` de `_rikuy_system/readiness` con una máscara de un campo.
 
 El modo emulador usa credenciales anónimas, un proyecto `demo-*` y una dirección loopback. Durante la construcción del cliente se asigna temporalmente `FIRESTORE_EMULATOR_HOST` para que el SDK capture el destino. Un bloqueo entre inicializaciones de Rikuy protege la asignación y se restaura el valor anterior. Si otros componentes del proceso construyen clientes Firestore por su cuenta, deben evitar hacerlo durante esa inicialización. El modo remoto rechaza una variable de emulador presente en el proceso. Producción queda preparada para ADC mediante identidad de servicio. [Guía de configuración](FIREBASE_SETUP.md)
 
-## Colecciones previstas
+## Datos de negocio del Bloque 02
 
-Los repositorios se incorporarán cuando existan esquemas de negocio y controles por recurso. Esta etapa solo implementa la lectura de readiness y el ejercicio temporal del emulador.
+`app/api/dependencies.py` conecta la identidad verificada, la configuración y el repositorio al cliente administrado por el `lifespan`. Los routers de `app/modules` definen entradas y respuestas Pydantic. Los servicios aplican reglas de propiedad, dependencia de la vivienda, consentimiento y transiciones. `app/infrastructure/firestore/repository.py` implementa lecturas paginadas y transacciones asíncronas. [API](API_CONTRACT.md) · [Modelo de datos](FIRESTORE_SCHEMA.md)
+
+Las colecciones futuras incorporarán esquemas y permisos al implementar sus flujos.
 
 | Colección | Finalidad |
 | --- | --- |
-| `users` | Perfiles de usuarios |
-| `homes` | Viviendas registradas |
-| `rooms` | Ambientes |
-| `inspections` | Sesiones de inspección |
 | `detections` | Hallazgos estructurados |
 | `actions` | Acciones preventivas |
 | `verifications` | Resultados de correcciones |

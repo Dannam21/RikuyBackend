@@ -2,9 +2,9 @@
 
 Rikuy es un proyecto del equipo D^2 para DevFest Lima. El objetivo es acompañar a las familias en la prevención del dengue mediante inspecciones de vivienda, IA multimodal y recomendaciones basadas en fuentes oficiales.
 
-La versión 0.2.0 ofrece la base HTTP en FastAPI y Uvicorn, configuración con Pydantic y Pydantic Settings, pruebas con Pytest y la infraestructura de Firebase Admin y Cloud Firestore. Las políticas de privacidad, seguridad e IA responsable de la Parte 01.1 se aplican a la integración. Firebase Authentication corresponde a la Parte 03.
+La versión 0.3.0 incorpora validación de Firebase ID Tokens y operaciones sobre perfiles, viviendas, ambientes, ubicación opcional, consentimientos e inspecciones iniciales. FastAPI, Uvicorn, Pydantic, Firebase Admin SDK 7.8.0 y Google Cloud Firestore 2.34.2 forman la base de ejecución. [Contrato API](docs/API_CONTRACT.md) · [Registro de cambios](CHANGELOG.md)
 
-El único directorio activo de desarrollo es `D:\RIKUY\backend`. La Parte 02 se consolidó allí. Las etapas futuras reutilizan este directorio y guardan sus ZIP acumulativos en `D:\RIKUY\versiones`. La instalación del SDK y la validación externa de Firestore siguen pendientes. [Estado de verificación](CHANGELOG.md)
+El único directorio activo de desarrollo es `D:\RIKUY\backend`. El equipo usa Git y GitHub para revisar y versionar cambios de cada bloque.
 
 ## Instalación en Windows
 
@@ -31,7 +31,7 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
 | Variable | Valor predeterminado |
 | --- | --- |
 | `APP_NAME` | `Rikuy Backend` |
-| `APP_VERSION` | `0.2.0` |
+| `APP_VERSION` | `0.3.0` |
 | `APP_ENV` | `development`. También admite `test`, `staging` y `production`. |
 | `DEBUG` | `false` |
 | `API_HOST` | `127.0.0.1` |
@@ -44,6 +44,8 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
 | `FIRESTORE_EMULATOR_HOST` | Vacío. Ejemplo `127.0.0.1:8080` para `development` o `test`. |
 | `FIREBASE_REQUIRED` | `false`. Exige habilitar e inicializar Firebase al arrancar. |
 | `FIRESTORE_TIMEOUT_SECONDS` | `5`, mayor que cero y como máximo `30`. |
+| `FIREBASE_AUTH_TIMEOUT_SECONDS` | `10`, mayor que cero y como máximo `30`. |
+| `PRIVACY_NOTICE_VERSION` | `mvp-1`, identificador de la versión del aviso que muestra el frontend. |
 
 Inicia Uvicorn con el comando que aplica `API_HOST` y `API_PORT`. Detén el servidor con Ctrl+C.
 
@@ -67,7 +69,8 @@ La preparación de un proyecto externo, las credenciales y el emulador se explic
 ## Pruebas
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -m 'not integration'
+.\.venv\Scripts\python.exe -m pytest -ra --basetemp ".pytest_tmp_$([guid]::NewGuid().ToString('N'))" -p no:cacheprovider
+.\.venv\Scripts\python.exe -m pip check
 ```
 
 Las pruebas unitarias y de regresión usan FastAPI TestClient, archivos temporales y dobles del SDK. La prueba de integración requiere un emulador local y activación explícita. [Comandos de integración](docs/FIREBASE_SETUP.md#firestore-emulator-en-windows)
@@ -78,8 +81,9 @@ Las pruebas unitarias y de regresión usan FastAPI TestClient, archivos temporal
 backend/
 ├── app/
 │   ├── api/          Rutas del sistema
-│   ├── core/         Configuración y ciclo de vida de Firebase
-│   ├── infrastructure/firestore/  Cliente y sonda de lectura
+│   ├── core/         Configuración, ciclo de vida de Firebase y seguridad
+│   ├── infrastructure/firestore/  Cliente, repositorio y sonda de lectura
+│   ├── modules/      Usuarios, viviendas, ambientes, GPS, consentimientos e inspecciones
 │   ├── __main__.py   Arranque local
 │   └── main.py       Aplicación FastAPI
 ├── tests/            Contratos HTTP, CORS, configuración, SDK y prueba del emulador
@@ -88,6 +92,7 @@ backend/
 ├── .gitignore
 ├── firebase.json
 ├── firestore.rules
+├── firestore.indexes.json
 ├── requirements.txt
 ├── requirements-dev.txt
 ├── pytest.ini
@@ -98,7 +103,7 @@ backend/
 
 ## Seguridad
 
-Mantén `.env` y las credenciales fuera del código y los ZIP. Los orígenes CORS se expresan como una lista JSON de orígenes HTTP(S) explícitos, sin barras finales. Actualmente se permite `GET`; el middleware maneja el preflight y admite el encabezado `Authorization`. El envío de credenciales por CORS está deshabilitado. Configuraremos los dominios de producción en su etapa. La configuración local usa loopback y `DEBUG=false`.
+Mantén las credenciales de servicio fuera del espacio de trabajo y deja `.env` fuera de Git. CORS admite orígenes HTTP(S) explícitos, `Authorization` y `Content-Type` para los métodos de la API. El envío de cookies por CORS está deshabilitado. La configuración local usa loopback y `DEBUG=false`. [Controles y pendientes](docs/SECURITY.md)
 
 ## Privacidad y uso de IA
 

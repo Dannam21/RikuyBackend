@@ -29,7 +29,7 @@ def test_health(client: TestClient) -> None:
     assert response.json() == {
         "status": "ok",
         "service": "rikuy-backend",
-        "version": "0.2.0",
+        "version": "0.3.0",
     }
 
 
@@ -38,7 +38,7 @@ def test_root(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.json() == {
         "name": "Rikuy Backend",
-        "version": "0.2.0",
+        "version": "0.3.0",
         "description": "Backend de prevención del dengue mediante inteligencia artificial multimodal",
         "docs": "/docs",
     }
@@ -61,7 +61,7 @@ def test_openapi(client: TestClient) -> None:
     schema = response.json()
     assert schema["openapi"].startswith("3.")
     assert schema["info"]["title"] == "Rikuy Backend"
-    assert schema["info"]["version"] == "0.2.0"
+    assert schema["info"]["version"] == "0.3.0"
     for path, model in (("/", "ServiceInfo"), ("/health", "HealthResponse")):
         operation = schema["paths"][path]["get"]
         assert operation["tags"] == ["Sistema"]
@@ -73,7 +73,7 @@ def test_openapi(client: TestClient) -> None:
 def test_development_settings() -> None:
     assert Settings(_env_file=None).model_dump() == {
         "app_name": "Rikuy Backend",
-        "app_version": "0.2.0",
+        "app_version": "0.3.0",
         "app_env": "development",
         "debug": False,
         "api_host": "127.0.0.1",
@@ -86,6 +86,8 @@ def test_development_settings() -> None:
         "firestore_emulator_host": None,
         "firebase_required": False,
         "firestore_timeout_seconds": 5.0,
+        "firebase_auth_timeout_seconds": 10.0,
+        "privacy_notice_version": "mvp-1",
     }
 
 
@@ -135,7 +137,7 @@ def test_cors_allows_configured_origins(client: TestClient, origin: str) -> None
     )
     assert preflight.status_code == 200
     assert preflight.headers["access-control-allow-origin"] == origin
-    assert preflight.headers["access-control-allow-methods"] == "GET"
+    assert preflight.headers["access-control-allow-methods"] == "GET, POST, PATCH, PUT, DELETE"
 
 
 def test_cors_rejects_unconfigured_origin(client: TestClient) -> None:

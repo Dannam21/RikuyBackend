@@ -1,22 +1,14 @@
 # Roadmap de Rikuy
 
 - [x] **Parte 01 — Configuración inicial.** FastAPI, configuración, Swagger y pruebas básicas.
-- [x] **Parte 01.1 — Privacidad, seguridad y uso responsable de IA.** Políticas, arquitectura actualizada, verificación de la base HTTP y ZIP acumulativo.
-- [ ] **Parte 02 — Firebase.** Infraestructura de Firestore, reglas iniciales, readiness y pruebas unitarias consolidadas en `D:\RIKUY\backend`.
-- [ ] **Parte 02.1 — Consolidación y validación.** Consolidación y pruebas locales completadas. Pendientes la instalación e importación real del SDK, la comprobación de Firestore y sus reglas en el entorno elegido, y el ZIP acumulativo de esta etapa. [Estado de verificación](../CHANGELOG.md)
-- [ ] **Parte 03 — Registro y login.** Firebase Authentication, validación de ID tokens y perfil.
-- [ ] **Parte 04 — Configuración de vivienda.** Viviendas, ambientes, distrito y GPS.
-- [ ] **Parte 05 — Datos abiertos del Perú.** Investigación, descarga, limpieza y procedencia.
-- [ ] **Parte 06 — Integración con Gemini.** SDK, prompts, conocimiento oficial y prueba temprana de Gemini Live con material sintético y evaluación de retención y transferencias.
-- [ ] **Parte 07 — Análisis de fotografías.** Procesamiento temporal, detecciones y persistencia de reportes estructurados.
-- [ ] **Parte 08 — Análisis de videos.** Procesamiento temporal y marcas numéricas en el reporte.
-- [ ] **Parte 09 — Cámara en tiempo real.** Gemini Live, WebSockets, sesiones y alertas visuales y por voz.
-- [ ] **Parte 10 — Plan de acción.** Recomendaciones oficiales y acciones preventivas.
-- [ ] **Parte 11 — Verificación de correcciones.** Hallazgo estructurado previo, foto temporal y actualización de acciones.
-- [ ] **Parte 12 — GPS y riesgos.** Exposición a inundaciones y riesgo epidemiológico.
-- [ ] **Parte 13 — Modo casa inundada.** Inspección especializada y recomendaciones.
-- [ ] **Parte 14 — Seguimiento y comunidad.** Historial, recordatorios, orientación sanitaria y panel comunitario.
-- [ ] **Parte 15 — Entrega final.** Pruebas integrales, documentación, seguridad, despliegue y entregables.
+- [x] **Parte 01.1 histórica.** Políticas de privacidad, seguridad e IA responsable y verificación de la base HTTP.
+- [x] **Base Firebase.** SDK instalado, cliente asíncrono, readiness y reglas restrictivas locales.
+- [x] **Bloque 02 local.** Firebase ID Tokens, perfiles, viviendas, ambientes, GPS opcional, consentimientos e inspecciones iniciales.
+- [ ] **Integración del Bloque 02.** Confirmar Firestore en el emulador, readiness remota, autenticación real y reglas e índices del proyecto de destino. [Estado de verificación](../CHANGELOG.md)
+- [ ] **Bloque 03 — Gemini multimodal.** Fotos y videos temporales, conocimiento oficial de MINSA, salidas validadas y recomendaciones. Verificar tratamiento y retención antes de enviar multimedia privada.
+- [ ] **Bloque 04 — Gemini Live.** WebSockets, alertas visuales y de voz, deduplicación, interrupciones y reconexión.
+- [ ] **Bloque 05 — Datos abiertos y riesgos geográficos.** Fuentes oficiales, distritos, dengue, inundaciones, modo vivienda inundada y centros de salud.
+- [ ] **Bloque 06 — Prevención y seguimiento.** Acciones, correcciones, historial, recordatorios, orientación sanitaria y agregados comunitarios.
 
 ## Aceptación obligatoria para futuras partes
 

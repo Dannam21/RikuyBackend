@@ -1,11 +1,20 @@
 # Registro de cambios
 
+## 0.3.0 — Bloque 02, autenticación y gestión de inspecciones
+
+- Se incorporaron 23 operaciones protegidas por Firebase ID Tokens para perfiles, viviendas, ambientes, ubicación opcional, consentimientos e inspecciones. La verificación de sesión comprueba revocación y cuenta deshabilitada en cada petición. El backend reutiliza Firebase Admin y el cliente asíncrono de Firestore del `lifespan`.
+- Se añadieron transacciones para creación idempotente de perfiles, operaciones dependientes de propiedad y consentimiento, y transiciones de inspecciones. Archivar una vivienda retira su ubicación. Revocar GPS borra las ubicaciones de la cuenta y una autorización nueva de multimedia requiere crear una inspección nueva. La supresión definitiva de los registros archivados y los procesadores multimedia quedan pendientes.
+- Se verificaron las importaciones de Firebase Admin SDK 7.8.0 y Google Cloud Firestore 2.34.2 instalados. Pruebas locales con Python 3.14.3 y Pytest 9.0.3 dieron 78 aprobadas, 1 omitida por falta de emulador configurado y el aviso heredado de TestClient. `pip check` no encontró conflictos. Las pruebas comprobaron los módulos con dobles de Auth y persistencia, y armaron una consulta y una transacción con el SDK real sin operaciones de red.
+- Uvicorn en loopback con Firebase deshabilitado devolvió 200 en `/`, `/health`, `/ready`, `/docs` y `/openapi.json`, y 401 sin token en perfiles, viviendas e inspecciones. `/ready` indicó `firestore: disabled`.
+- La sesión carecía de `.env`, ruta ADC explícita y archivo estándar de ADC local. Quedan pendientes la sonda real, el flujo de Auth con tokens emitidos por Firebase, la integración con emulador operativo y la comprobación de las reglas e índices efectivos. El entorno aislado falló al iniciar PowerShell. Se ejecutaron los comandos locales con autorizaciones puntuales.
+- El desarrollo y la revisión continúan en el único repositorio con Git y GitHub. Las referencias a copias de etapas anteriores en este registro describen hechos históricos.
+
 ## Parte 02.1 — Consolidación del backend
 
 - Se verificó que los 34 archivos de `Rikuy_Backend_v02.zip` coincidían con la copia de la Parte 02. Se respaldaron los archivos afectados y se incorporaron 11 actualizaciones y una guía nueva en `D:\RIKUY\backend`. Se conservó la `.venv` original. La copia anterior queda reservada hasta que se autorice su eliminación.
 - En el directorio activo, Python 3.14.3 ejecutó 47 pruebas con éxito, incluidas 13 de regresión. La integración con emulador se omitió y Starlette mantuvo la advertencia de TestClient con HTTPX. `pip check` pasó con los paquetes instalados.
 - PyPI y su servidor de archivos resolvieron por DNS. La conexión TCP desde esta sesión devolvió `WinError 10013` antes de negociar TLS. Las versiones fijadas están publicadas para la versión de Python en uso. Su instalación e importación real siguen pendientes.
-- La validación de Firestore queda pendiente de un emulador operativo o un proyecto de desarrollo autorizado. Las reglas restrictivas están en el archivo local de referencia. La generación de `Rikuy_Backend_v02_1.zip` queda condicionada a la validación de esta etapa.
+- En ese momento quedaron pendientes la validación de Firestore y la preparación del paquete `Rikuy_Backend_v02_1.zip`. Las reglas restrictivas quedaron en el archivo local de referencia.
 
 ## 0.2.0 — Parte 02, Firebase y Cloud Firestore
 

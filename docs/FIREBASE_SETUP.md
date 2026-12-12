@@ -1,18 +1,18 @@
 # Configurar Firebase y Cloud Firestore
 
-La Parte 02 introduce el cliente de servidor y la sonda de lectura. Ejecuta todos los comandos de Rikuy desde `D:\RIKUY\backend`. Para validar la conectividad, puedes usar un proyecto de desarrollo autorizado con ADC o el emulador local.
+El Bloque 02 usa el cliente Firestore de servidor y Firebase Authentication. Ejecuta los comandos desde `D:\RIKUY\backend`. El proyecto existente informado por el equipo es **Rikuy**, ID `rikuy-55955`, plan Spark y Firestore Standard con base `(default)`. Las secciones de creación son aplicables a futuros ambientes de desarrollo autorizados. Para el proyecto existente, confirma la configuración en la consola.
 
 ## 1. Abrir Firebase Console
 
 Abre Firebase Console e inicia sesión con la cuenta autorizada por el equipo. [Firebase Console](https://console.firebase.google.com/)
 
-## 2. Crear el proyecto
+## 2. Confirmar el proyecto
 
-Selecciona **Crear un proyecto** y usa `Rikuy` como nombre visible. Firebase asigna o permite elegir un **Project ID** único que el SDK usará para dirigir las solicitudes. Su disponibilidad depende de Firebase. Confirma con el equipo qué proyecto corresponde a cada entorno. [Configuración del Admin SDK](https://firebase.google.com/docs/admin/setup)
+Selecciona el proyecto **Rikuy** en la consola. Confirma el ID `rikuy-55955` en **Configuración del proyecto → General** y abre **Firestore Database** para confirmar **Standard** y `(default)`. [Configuración del Admin SDK](https://firebase.google.com/docs/admin/setup)
 
 ## 3. Google Analytics
 
-Al crear el proyecto, deja Google Analytics deshabilitado inicialmente para minimizar la recopilación de datos. Esta etapa usa únicamente Firestore.
+En un futuro entorno de desarrollo, Google Analytics es opcional. El Bloque 02 usa Firestore y Firebase Authentication.
 
 ## 4. Crear la base de datos
 
@@ -28,7 +28,7 @@ Abre **Configuración del proyecto → General → ID del proyecto**. Copia ese 
 
 ## 6. Elegir credenciales
 
-- **Desarrollo con ADC.** Desde PowerShell, con Google Cloud CLI disponible y autorización para un proyecto aislado, ejecuta `gcloud auth application-default login`. El SDK usa las credenciales locales de ADC cuando `FIREBASE_CREDENTIALS_PATH` está vacío. La variable de proceso `GOOGLE_APPLICATION_CREDENTIALS`, si se usa localmente como alternativa de ADC, debe apuntar a un archivo externo con ruta absoluta. [Cómo funciona ADC](https://cloud.google.com/docs/authentication/application-default-credentials)
+- **Desarrollo con ADC.** Con Google Cloud CLI disponible y autorización, `gcloud auth application-default login` sirve para comprobar Firestore con la identidad autorizada. Firebase Authentication requiere una identidad de servicio o ADC de usuario mediante un cliente OAuth de escritorio propio y autorización del equipo. El SDK usa ADC con `FIREBASE_CREDENTIALS_PATH` vacío. Si se usa `GOOGLE_APPLICATION_CREDENTIALS`, debe apuntar a un archivo externo con ruta absoluta. [Cómo funciona ADC](https://cloud.google.com/docs/authentication/application-default-credentials) · [Restricción de Firebase Authentication con ADC de usuario](https://firebase.google.com/docs/admin/setup#test-with-gcloud-end-user-credentials)
 - **Archivo de cuenta de servicio autorizado.** En **Configuración del proyecto → Cuentas de servicio** identifica la cuenta. Para una cuenta existente y de privilegio mínimo, en Google Cloud Console abre **IAM y administración → Cuentas de servicio → cuenta autorizada → Claves → Agregar clave → Crear nueva clave → JSON**, únicamente si el equipo autorizó generar la clave y la política de la organización lo permite. Guarda el archivo en una carpeta privada fuera de `D:\RIKUY`, restringe su lectura a la identidad de desarrollo y configura su ruta absoluta. Evita compartir el archivo por chat, correo o GitHub. Si se expone, revoca la clave y sigue el procedimiento de incidentes. [Administración de claves](https://cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys)
 - **Cloud Run en su etapa.** Asocia una identidad de servicio dedicada a la instancia. Configura `APP_ENV=production`, `FIREBASE_ENABLED=true` y `FIREBASE_REQUIRED=true`. Deja sin definir `FIRESTORE_EMULATOR_HOST`, `FIREBASE_CREDENTIALS_PATH` y `GOOGLE_APPLICATION_CREDENTIALS`. El código usa ADC. La sonda usa `BatchGetDocuments`, que requiere `datastore.entities.get`. El equipo debe asignar solo permisos necesarios para las operaciones autorizadas. [Identidad de servicio](https://docs.cloud.google.com/run/docs/configuring/services/service-identity) · [Permisos de Firestore](https://docs.cloud.google.com/firestore/native/docs/security/iam)
 
@@ -49,9 +49,11 @@ FIREBASE_DATABASE_ID=(default)
 FIRESTORE_EMULATOR_HOST=
 FIREBASE_REQUIRED=false
 FIRESTORE_TIMEOUT_SECONDS=5
+FIREBASE_AUTH_TIMEOUT_SECONDS=10
+PRIVACY_NOTICE_VERSION=mvp-1
 ```
 
-Para desarrollo exclusivamente HTTP usa `FIREBASE_ENABLED=false` y `FIREBASE_REQUIRED=false`. Para la ruta de una clave autorizada puedes usar `C:/ruta-privada/archivo.json` como formato de ejemplo. Mantén `.env`, copias de credenciales y trazas fuera de los ZIP.
+Para la sonda del proyecto autorizado sustituye el marcador por `rikuy-55955`. Asegúrate de que `FIRESTORE_EMULATOR_HOST` esté ausente del entorno de proceso y quita cualquier valor de emulador de `.env`. Para desarrollo exclusivamente HTTP usa `FIREBASE_ENABLED=false` y `FIREBASE_REQUIRED=false`. Para la ruta de una clave autorizada puedes usar `C:/ruta-privada/archivo.json` como formato de ejemplo. Mantén `.env`, credenciales y trazas fuera de Git.
 
 ## 8. Ejecutar el backend en Windows
 
@@ -79,7 +81,7 @@ Start-Process 'http://127.0.0.1:8000/docs'
 
 | Ruta | Resultado esperado |
 | --- | --- |
-| `GET /health` | HTTP 200 con `status=ok`, `service=rikuy-backend` y `version=0.2.0` si el proceso atiende solicitudes |
+| `GET /health` | HTTP 200 con `status=ok`, `service=rikuy-backend` y `version=0.3.0` si el proceso atiende solicitudes |
 | `GET /ready` | HTTP 200 con `status=ready` y `dependencies.firestore=disabled` o `available` |
 | `GET /ready` con fallo | HTTP 503 con `status=not_ready` y `dependencies.firestore=unavailable` |
 | `GET /docs` | Swagger UI con ambos contratos |
@@ -101,9 +103,15 @@ Para validar un proyecto de desarrollo autorizado, confirma su Project ID, que l
 | Variables incorrectas | Revisa `.env` y los valores de proceso. En modo remoto, elimina `FIRESTORE_EMULATOR_HOST` del entorno de proceso, incluso si su valor fuera vacío. Reinicia tras cambiar la configuración o corregir un fallo de inicialización. |
 | Red, timeout o cuota | Verifica el estado del servicio, red y cuota. Con el SDK ya inicializado, `/ready` vuelve a intentar la lectura al vencer la caché. |
 
-## 11. Preparar la Parte 03
+## 11. Preparar Firebase Authentication
 
-La siguiente etapa integrará Firebase Authentication, registro, login, validación de ID tokens en FastAPI y perfil. La elección de proveedores y la autorización por recurso se tratarán en esa etapa.
+1. En **Firebase Console → Rikuy → Authentication**, selecciona **Comenzar** si aún aparece esa opción.
+2. Abre **Método de inicio de sesión → Correo electrónico/contraseña**, habilita **Correo electrónico/contraseña** y selecciona **Guardar** cuando el equipo lo autorice.
+3. Abre **Configuración del proyecto → General → Tus apps**. Selecciona la app web existente o **Añadir app → Web** para registrarla con autorización. Usa la configuración cliente en Next.js. Mantén separadas las credenciales privadas de Admin SDK.
+4. En **Firestore Database → Rules**, revisa las reglas efectivas de `(default)`. En **Firestore Database → Indexes**, revisa el índice y la exención descritos en el modelo. La aplicación de la configuración local requiere autorización separada.
+5. En **Google Cloud Console → IAM y administración → IAM**, identifica la cuenta del backend. Revisa permisos de Firestore para las operaciones autorizadas y de lectura de cuentas de Auth, incluida `firebaseauth.users.get` para comprobar revocación. Para la validación real, usa una cuenta sintética autorizada y un ID Token del SDK web. Evita mostrar el token o la respuesta privada en logs. Confirma que el flujo de autenticación y la sonda operan antes de autorizar escrituras de integración.
+
+La verificación de revocación consulta Firebase Authentication en cada solicitud autenticada. El modo de emulador de Firestore se usa con dobles de identidad en las pruebas. El backend rechaza Auth si existe `FIREBASE_AUTH_EMULATOR_HOST`. [Proveedor de correo y contraseña](https://firebase.google.com/docs/auth/web/password-auth) · [Modelo de datos](FIRESTORE_SCHEMA.md)
 
 ## 12. Revisar costos
 

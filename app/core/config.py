@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     )
 
     app_name: NonBlankString = "Rikuy Backend"
-    app_version: NonBlankString = "0.2.0"
+    app_version: NonBlankString = "0.3.0"
     app_env: Literal["development", "test", "staging", "production"] = "development"
     debug: bool = False
     api_host: NonBlankString = "127.0.0.1"
@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     firestore_emulator_host: str | None = Field(default=None, repr=False)
     firebase_required: bool = False
     firestore_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
+    firebase_auth_timeout_seconds: float = Field(default=10.0, gt=0, le=30)
+    privacy_notice_version: NonBlankString = Field(default="mvp-1", max_length=32)
 
     @model_validator(mode="after")
     def validate_firebase(self) -> Self:

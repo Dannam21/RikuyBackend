@@ -62,7 +62,7 @@ def test_initialize_once_reuse_and_cleanup(sdk: ModuleType) -> None:
     asyncio.run(exercise())
     sdk.initialize_app.assert_called_once()
     args, kwargs = sdk.initialize_app.call_args
-    assert args == (None, {"projectId": "example-dev"})
+    assert args == (None, {"projectId": "example-dev", "httpTimeout": 10.0})
     assert kwargs["name"].startswith("rikuy-")
     sdk.firestore_async.client.assert_called_once_with(
         sdk.initialize_app.return_value, database_id="dev-rikuy"
@@ -94,7 +94,7 @@ def test_emulator_uses_anonymous_credentials_and_restores_environment(
     assert resources.client is original_client
     anonymous = sys.modules["google.auth.credentials"].AnonymousCredentials
     sdk.initialize_app.assert_called_once_with(
-        anonymous.return_value, {"projectId": "demo-rikuy"}, name="rikuy-test"
+        anonymous.return_value, {"projectId": "demo-rikuy", "httpTimeout": 10.0}, name="rikuy-test"
     )
     assert firebase.EMULATOR_VARIABLE not in os.environ
     sdk.credentials.Certificate.assert_not_called()
