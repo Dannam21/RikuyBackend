@@ -29,7 +29,7 @@ def test_health(client: TestClient) -> None:
     assert response.json() == {
         "status": "ok",
         "service": "rikuy-backend",
-        "version": "0.3.0",
+        "version": "0.4.0",
     }
 
 
@@ -38,7 +38,7 @@ def test_root(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.json() == {
         "name": "Rikuy Backend",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "description": "Backend de prevención del dengue mediante inteligencia artificial multimodal",
         "docs": "/docs",
     }
@@ -61,7 +61,7 @@ def test_openapi(client: TestClient) -> None:
     schema = response.json()
     assert schema["openapi"].startswith("3.")
     assert schema["info"]["title"] == "Rikuy Backend"
-    assert schema["info"]["version"] == "0.3.0"
+    assert schema["info"]["version"] == "0.4.0"
     for path, model in (("/", "ServiceInfo"), ("/health", "HealthResponse")):
         operation = schema["paths"][path]["get"]
         assert operation["tags"] == ["Sistema"]
@@ -71,9 +71,10 @@ def test_openapi(client: TestClient) -> None:
 
 
 def test_development_settings() -> None:
-    assert Settings(_env_file=None).model_dump() == {
+    settings = Settings(_env_file=None)
+    assert settings.model_dump(exclude={key for key in Settings.model_fields if key.startswith("gemini_")}) == {
         "app_name": "Rikuy Backend",
-        "app_version": "0.3.0",
+        "app_version": "0.4.0",
         "app_env": "development",
         "debug": False,
         "api_host": "127.0.0.1",

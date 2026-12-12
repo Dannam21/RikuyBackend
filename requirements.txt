@@ -5,6 +5,12 @@ pydantic==2.13.4
 pydantic-settings==2.15.0
 firebase-admin==7.8.0
 google-cloud-firestore==2.34.2
+google-genai==3.9.0
+Pillow==13.0.0
+av==19.1.0
+python-multipart==0.0.34
+httpx2==2.18.1
+websockets==17.4
 
 # Dependencias transitivas verificadas
 annotated-doc==0.0.5

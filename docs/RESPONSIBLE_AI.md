@@ -2,7 +2,7 @@
 
 ## Estado actual
 
-La Parte 01.1 documenta requisitos. La aplicación actual carece de modelos, agente y análisis de multimedia. Las evaluaciones de calidad se harán con casos sintéticos o preparados por el equipo sin datos personales identificables.
+El Bloque 03 integra análisis Gemini para muestras sintéticas, con validación local de clasificaciones, referencias y tiempos. El modelo selecciona valores de un catálogo cerrado. FastAPI genera el texto visible con frases curadas y orientaciones verificadas. La exactitud de las observaciones y su comportamiento con el proveedor real siguen pendientes de medición. [Arquitectura multimodal](AI_ARCHITECTURE.md) · [Base preventiva](KNOWLEDGE_BASE.md)
 
 ## Requisitos obligatorios
 

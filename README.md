@@ -2,13 +2,13 @@
 
 Rikuy es un proyecto del equipo D^2 para DevFest Lima. El objetivo es acompañar a las familias en la prevención del dengue mediante inspecciones de vivienda, IA multimodal y recomendaciones basadas en fuentes oficiales.
 
-La versión 0.3.0 incorpora validación de Firebase ID Tokens y operaciones sobre perfiles, viviendas, ambientes, ubicación opcional, consentimientos e inspecciones iniciales. FastAPI, Uvicorn, Pydantic, Firebase Admin SDK 7.8.0 y Google Cloud Firestore 2.34.2 forman la base de ejecución. [Contrato API](docs/API_CONTRACT.md) · [Registro de cambios](CHANGELOG.md)
+La versión 0.4.0 incorpora análisis multimodal de demostración con fotos y video sintéticos, detecciones estructuradas, recomendaciones de fuentes oficiales y resumen de inspección. Conserva autenticación, perfiles, viviendas, ambientes, GPS y consentimientos. Las pruebas remotas de Gemini y Firebase siguen pendientes. [Contrato API](docs/API_CONTRACT.md) · [Registro de cambios](CHANGELOG.md)
 
 El único directorio activo de desarrollo es `D:\RIKUY\backend`. El equipo usa Git y GitHub para revisar y versionar cambios de cada bloque.
 
 ## Instalación en Windows
 
-Desde la carpeta `backend`, usa PowerShell y Python 3.11 o superior. La instalación de referencia usa Python 3.14.3. Ejecuta la creación del entorno cuando aún no exista `.venv`.
+Desde la carpeta `backend`, usa PowerShell y Python 3.12 o superior con rueda compatible de PyAV. La instalación de referencia usa Python 3.14.3 en Windows x64. Ejecuta la creación del entorno cuando aún no exista `.venv`.
 
 ```powershell
 Set-Location D:\RIKUY\backend
@@ -31,7 +31,7 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
 | Variable | Valor predeterminado |
 | --- | --- |
 | `APP_NAME` | `Rikuy Backend` |
-| `APP_VERSION` | `0.3.0` |
+| `APP_VERSION` | `0.4.0` |
 | `APP_ENV` | `development`. También admite `test`, `staging` y `production`. |
 | `DEBUG` | `false` |
 | `API_HOST` | `127.0.0.1` |
@@ -46,6 +46,11 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
 | `FIRESTORE_TIMEOUT_SECONDS` | `5`, mayor que cero y como máximo `30`. |
 | `FIREBASE_AUTH_TIMEOUT_SECONDS` | `10`, mayor que cero y como máximo `30`. |
 | `PRIVACY_NOTICE_VERSION` | `mvp-1`, identificador de la versión del aviso que muestra el frontend. |
+| `GEMINI_ENABLED`, `GEMINI_DEMO_MODE` | `false`. La demostración necesita habilitación explícita del servidor. |
+| `GEMINI_API_KEY` | Vacía. Clave nueva configurada localmente en el backend. |
+| `GEMINI_MODEL_IMAGE` y `GEMINI_MODEL_VIDEO` | `gemini-3.8-flash` |
+| `GEMINI_LIVE_MODEL` | `gemini-4-live`, reservado para el diagnóstico Live. |
+| `GEMINI_PRIVATE_MEDIA_ALLOWED` | `false` obligatorio en este bloque. |
 
 Inicia Uvicorn con el comando que aplica `API_HOST` y `API_PORT`. Detén el servidor con Ctrl+C.
 
@@ -57,7 +62,7 @@ Inicia Uvicorn con el comando que aplica `API_HOST` y `API_PORT`. Detén el serv
 | --- | --- |
 | `GET /` | Nombre, versión, descripción y ruta de documentación |
 | `GET /health` | Estado del proceso y versión. HTTP 200 mientras atiende solicitudes. |
-| `GET /ready` | Estado de Firestore. HTTP 200 en `disabled` o `available`, HTTP 503 en `unavailable`. |
+| `GET /ready` | Estado de Firestore y preparación local de Gemini cuando está habilitado. HTTP 503 si alguna dependencia habilitada está `unavailable`. |
 | `GET /docs` | Swagger UI |
 | `GET /redoc` | ReDoc |
 | `GET /openapi.json` | Contrato OpenAPI |
@@ -65,6 +70,8 @@ Inicia Uvicorn con el comando que aplica `API_HOST` y `API_PORT`. Detén el serv
 Abre [Swagger UI](http://127.0.0.1:8000/docs) o [ReDoc](http://127.0.0.1:8000/redoc). Las páginas interactivas cargan sus recursos de un CDN.
 
 La preparación de un proyecto externo, las credenciales y el emulador se explican en la [guía de Firebase](docs/FIREBASE_SETUP.md). Consulta el [registro de cambios](CHANGELOG.md) para conocer la validación efectuada.
+
+Consulta los límites internos y pasos de AI Studio para preparar una validación autorizada con contenido sintético. [Gemini](docs/GEMINI_SETUP.md) · [Arquitectura multimodal](docs/AI_ARCHITECTURE.md) · [Preparación para Live](docs/GEMINI_LIVE_PREPARATION.md)
 
 ## Pruebas
 
@@ -83,11 +90,14 @@ backend/
 │   ├── api/          Rutas del sistema
 │   ├── core/         Configuración, ciclo de vida de Firebase y seguridad
 │   ├── infrastructure/firestore/  Cliente, repositorio y sonda de lectura
-│   ├── modules/      Usuarios, viviendas, ambientes, GPS, consentimientos e inspecciones
+│   ├── ai/           Cliente Gemini, medios en memoria, prompts y validación
+│   ├── modules/      Usuarios, viviendas, ambientes, GPS, consentimientos, inspecciones y detecciones
 │   ├── __main__.py   Arranque local
 │   └── main.py       Aplicación FastAPI
 ├── tests/            Contratos HTTP, CORS, configuración, SDK y prueba del emulador
 ├── docs/             Arquitectura, roadmap y políticas
+├── data/knowledge/   Recomendaciones curadas y fuentes
+├── scripts/          Diagnósticos de Gemini y Live
 ├── .env.example
 ├── .gitignore
 ├── firebase.json

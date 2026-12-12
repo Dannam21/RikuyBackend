@@ -45,13 +45,17 @@ class InspectionService:
             reader, self.uid, PURPOSE_BY_MODE[mode], self.notice_version, grant_id=grant_id
         )
 
-    async def require_processing(self, transaction: Transaction, inspection_id: str) -> None:
-        """Guard for future workers before processing and inside a result-write transaction."""
+    async def require_processing(self, transaction: Transaction, inspection_id: str) -> Document:
+        """Check whether an active inspection still authorizes processing."""
         inspection = await self._owned(transaction, inspection_id)
         if inspection["status"] != InspectionStatus.IN_PROGRESS:
             raise api_error(409, "invalid_inspection_transition")
+        await self.check_processing_scope(transaction, inspection)
+        return inspection
+
+    async def check_processing_scope(self, reader: Reader, inspection: Document) -> None:
         await self._authorize_processing(
-            transaction, inspection["home_id"], inspection["room_id"], inspection["mode"],
+            reader, inspection["home_id"], inspection["room_id"], inspection["mode"],
             grant_id=inspection["grant_id"],
         )
 
@@ -71,8 +75,8 @@ class InspectionService:
 
         return await self.repository.atomic(create)
 
-    async def get(self, inspection_id: str) -> Document:
-        return await self._owned(self.repository, inspection_id)
+    async def get(self, inspection_id: str, *, reader: Reader | None = None) -> Document:
+        return await self._owned(reader if reader is not None else self.repository, inspection_id)
 
     async def list(self, limit: int, cursor: str | None) -> Page[Inspection]:
         rows = await self.repository.list("inspections", {"owner_uid": self.uid}, limit + 1, cursor)
@@ -98,6 +102,9 @@ class InspectionService:
             inspection.update(status=target.value, updated_at=now)
             if target == InspectionStatus.IN_PROGRESS:
                 inspection["started_at"] = now
+            elif target == InspectionStatus.CANCELLED:
+                inspection.pop("analysis_attempt", None)
+                inspection.pop("analysis_expires_at", None)
             transaction.set(inspection_path(inspection_id), inspection)
             return inspection
 

@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 0.4.0 — Bloque 03, análisis multimodal
+
+- Se integró `google-genai==3.9.0` y se añadieron diagnósticos offline y sondas remotas opcionales. El catálogo oficial documenta `gemini-3.8-flash` para fotos y video estructurados y confirma `gemini-4-live` para sesiones Live. Los scripts remotos requieren configuración y autorización de cuota.
+- Se implementaron carga multipart acotada, normalización de fotos sin EXIF, video MP4 silencioso en memoria, base de conocimiento oficial, cuatro clasificaciones, deduplicación, persistencia atómica y resumen. El servidor solo envía sus propias muestras sintéticas. `GEMINI_PRIVATE_MEDIA_ALLOWED` debe quedar en `false`.
+- Con Python 3.14.3 y Pytest 9.0.3 se obtuvieron 120 pruebas aprobadas y 1 omitida por falta de emulador, sin advertencias. Se verificaron decodificación y recodificación con Pillow y PyAV, serialización del SDK sobre transporte simulado, revocación, exclusión concurrente, validación de salidas y ausencia de persistencia parcial. `pip check` y ambos diagnósticos offline pasaron.
+- Con Gemini y Firebase deshabilitados, Uvicorn respondió HTTP 200 en `/`, `/health`, `/ready`, `/docs` y `/openapi.json`. Las rutas privadas comprobadas devolvieron 401 sin token. La sonda indicó Firestore deshabilitado.
+- Quedan pendientes Firebase real, emulador de Firestore, disponibilidad de la clave en el proyecto, generación real de fotos y video, sesión Live y revisión de privacidad para multimedia privada. La sesión local carecía de `.env` y el diagnóstico informó ausencia de clave. No se realizaron peticiones a Gemini ni cambios externos.
+
 ## 0.3.0 — Bloque 02, autenticación y gestión de inspecciones
 
 - Se incorporaron 23 operaciones protegidas por Firebase ID Tokens para perfiles, viviendas, ambientes, ubicación opcional, consentimientos e inspecciones. La verificación de sesión comprueba revocación y cuenta deshabilitada en cada petición. El backend reutiliza Firebase Admin y el cliente asíncrono de Firestore del `lifespan`.

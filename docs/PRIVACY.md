@@ -10,6 +10,8 @@ La API almacena alias de perfil, datos básicos de vivienda y ambiente, decision
 
 ## Política obligatoria de multimedia
 
+El flujo del Bloque 03 se limita a muestras sintéticas generadas en el servidor. `GEMINI_PRIVATE_MEDIA_ALLOWED=false` se exige en configuración. La API verifica identidad, propiedad y consentimiento antes de leer el cuerpo, y compara los bytes de la carga con la lista de muestras antes de decodificar o transferir. Las entradas de fotos se vuelven a codificar sin EXIF y el video se vuelve a codificar sin pista de audio. El parser incremental y los buffers de Pillow y PyAV usados en este flujo trabajan en memoria. Los tests cubren eliminación de metadatos y audio, bloqueo de transferencias privadas y descarte tras revocación. [Arquitectura multimodal](AI_ARCHITECTURE.md)
+
 La prohibición de almacenamiento persistente cubre fotografías, videos, audios y fotogramas de viviendas en inspecciones por fotos, videos grabados y cámara en tiempo real. Aplica también a verificaciones de correcciones. Quedan prohibidos Firestore, Firebase Cloud Storage, archivos permanentes, miniaturas, copias Base64, grabaciones de sesiones, logs, trazas, backups, ZIP y reportes técnicos como destinos de multimedia privada. Queda prohibido usar imágenes de usuarios para entrenar modelos propios.
 
 - Procesar en memoria si es viable. Revisar también el almacenamiento intermedio que introduzcan el parser multipart, el SDK y la infraestructura.
@@ -37,7 +39,7 @@ El panel comunitario publicará únicamente agregados. Excluir multimedia, nombr
 
 ## Gemini como proveedor externo
 
-La revisión documental orienta los bloques 03 y 04. Revalidar las fuentes antes de integrar y registrar el producto, proyecto, modelo, región, configuración, acceso humano, retención y condiciones contractuales que se usarán realmente.
+La documentación oficial fue revisada el 12 de diciembre de 2026. Antes de habilitar un flujo privado, queda pendiente verificar el producto, proyecto, configuración efectiva, términos para la ubicación del backend, acceso humano, alcance del monitoreo y transferencias. Frenar una solicitud local impide su persistencia tardía en Rikuy. Si el proveedor ya recibió la carga sintética, su tratamiento se rige por sus términos. [Configuración de Gemini](GEMINI_SETUP.md)
 
 - **Idoneidad del producto.** Verificar disponibilidad regional y alcance de las restricciones del proveedor para aplicaciones dirigidas a menores o con probabilidad de acceso por menores. Evaluar la audiencia real de Rikuy y documentar la decisión antes de habilitar el producto elegido. [Términos de Gemini API](https://ai.google.dev/gemini-api/terms)
 - **Modalidad gratuita y de pago.** Los términos de servicios gratuitos prevén el uso de entradas y salidas para mejorar productos y posible revisión humana. Los servicios de pago excluyen ese uso para mejora según sus términos, pero contemplan registros por seguridad, detección de abuso y divulgaciones exigidas. La política general de monitoreo indica 55 días para prompts, contexto y resultados. Confirmar su alcance sobre cada carga y modalidad seleccionada. Los términos de pago también contemplan almacenamiento transitorio o caché en países donde operen Google o sus agentes. [Términos de Gemini API](https://ai.google.dev/gemini-api/terms) · [Monitoreo de abuso de Gemini API](https://ai.google.dev/gemini-api/docs/usage-policies)

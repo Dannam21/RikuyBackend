@@ -37,7 +37,7 @@ def test_readiness_disabled() -> None:
 
 def test_readiness_reads_once_with_cache_and_health_never_reads(firestore: Mock) -> None:
     with TestClient(create_app(enabled_settings())) as client:
-        assert client.get("/health").json()["version"] == "0.3.0"
+        assert client.get("/health").json()["version"] == "0.4.0"
         firestore.document.assert_not_called()
         response = client.get("/ready")
         assert client.get("/ready").json() == response.json()

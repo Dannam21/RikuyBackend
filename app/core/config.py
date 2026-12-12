@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     )
 
     app_name: NonBlankString = "Rikuy Backend"
-    app_version: NonBlankString = "0.3.0"
+    app_version: NonBlankString = "0.4.0"
     app_env: Literal["development", "test", "staging", "production"] = "development"
     debug: bool = False
     api_host: NonBlankString = "127.0.0.1"
@@ -34,6 +34,32 @@ class Settings(BaseSettings):
     firestore_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
     firebase_auth_timeout_seconds: float = Field(default=10.0, gt=0, le=30)
     privacy_notice_version: NonBlankString = Field(default="mvp-1", max_length=32)
+
+    gemini_enabled: bool = False
+    gemini_api_key: SecretStr | None = Field(default=None, repr=False)
+    gemini_model_image: str = Field(default="gemini-3.8-flash", pattern=r"^[a-z0-9][a-z0-9.-]{0,79}$")
+    gemini_model_video: str = Field(default="gemini-3.8-flash", pattern=r"^[a-z0-9][a-z0-9.-]{0,79}$")
+    gemini_live_model: str = Field(default="gemini-4-live", pattern=r"^[a-z0-9][a-z0-9.-]{0,79}$")
+    gemini_timeout_seconds: float = Field(default=30, gt=0, le=90)
+    gemini_max_retries: int = Field(default=2, ge=0, le=2)
+    gemini_max_image_bytes: int = Field(default=5 * 1024**2, ge=1, le=12 * 1024**2)
+    gemini_max_images_per_request: int = Field(default=5, ge=1, le=5)
+    gemini_max_total_image_bytes: int = Field(default=10 * 1024**2, ge=1, le=12 * 1024**2)
+    gemini_max_video_bytes: int = Field(default=12 * 1024**2, ge=1, le=12 * 1024**2)
+    gemini_max_video_seconds: int = Field(default=60, ge=1, le=60)
+    gemini_max_concurrent_requests: int = Field(default=2, ge=1, le=4)
+    gemini_private_media_allowed: bool = False
+    gemini_demo_mode: bool = False
+
+    @model_validator(mode="after")
+    def validate_gemini(self) -> Self:
+        if self.gemini_max_image_bytes > self.gemini_max_total_image_bytes:
+            raise ValueError("El límite individual de imagen debe caber en el total")
+        if self.gemini_private_media_allowed:
+            raise ValueError("Este bloque requiere mantener GEMINI_PRIVATE_MEDIA_ALLOWED=false")
+        if self.gemini_demo_mode and self.app_env == "production":
+            raise ValueError("El modo demo solo se admite fuera de producción")
+        return self
 
     @model_validator(mode="after")
     def validate_firebase(self) -> Self:

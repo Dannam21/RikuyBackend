@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+import logging
 
 from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
@@ -11,17 +12,21 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.health import router as health_router
 from app.api.readiness import router as readiness_router
+from app.ai.client import GeminiRuntime
 from app.core.config import Settings
 from app.core.errors import ErrorResponse
 from app.core.firebase import FirebaseInitializationError, FirebaseRuntime
 from app.modules.consents.router import router as consents_router
+from app.modules.detections.router import router as detections_router
 from app.modules.homes.router import router as homes_router
 from app.modules.inspections.router import router as inspections_router
+from app.modules.inspections.analysis_router import router as analysis_router
 from app.modules.location.router import router as location_router
 from app.modules.rooms.router import router as rooms_router
 from app.modules.users.router import router as users_router
 
 DESCRIPTION = "Backend de prevención del dengue mediante inteligencia artificial multimodal"
+logger = logging.getLogger(__name__)
 
 
 class ServiceInfo(BaseModel):
@@ -37,16 +42,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         firebase = FirebaseRuntime(settings)
+        gemini = GeminiRuntime(settings)
         application.state.firebase = firebase
+        application.state.gemini = gemini
         try:
             try:
                 await firebase.initialize()
             except FirebaseInitializationError:
                 if settings.firebase_required:
                     raise
+            try:
+                gemini.initialize()
+            except Exception:
+                logger.warning("Gemini: no se pudo preparar el cliente local")
             yield
         finally:
-            await firebase.close()
+            try:
+                await gemini.close()
+            except Exception:
+                logger.warning("Gemini: no se pudo cerrar el cliente")
+            finally:
+                await firebase.close()
 
     app = FastAPI(
         lifespan=lifespan,
@@ -105,7 +121,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             503: {"model": ErrorResponse, "description": "Firebase no disponible"},
         },
     )
-    for router in (users_router, homes_router, rooms_router, location_router, consents_router, inspections_router):
+    for router in (
+        users_router, homes_router, rooms_router, location_router, consents_router,
+        inspections_router, analysis_router, detections_router,
+    ):
         api.include_router(router)
     app.include_router(api)
 

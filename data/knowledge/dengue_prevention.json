@@ -1,0 +1,86 @@
+[
+  {
+    "knowledge_id": "wash_cover_storage",
+    "categories": ["water_storage_container", "bucket", "uncovered_container", "covered_container"],
+    "environmental_condition": "Recipiente utilizado para guardar agua",
+    "preventive_recommendation": "Si almacenas agua en ese recipiente, lávalo, escobíllalo y mantenlo bien tapado.",
+    "source_id": "minsa_criaderos",
+    "source_institution": "Ministerio de Salud del Perú",
+    "source_url": "https://www.gob.pe/21594-dengue-que-son-los-criaderos",
+    "publication_date": null,
+    "accessed_at": "2026-12-12",
+    "limitations": "La recomendación depende del uso del recipiente. Una imagen no acredita que la tapa cierre bien."
+  },
+  {
+    "knowledge_id": "remove_unused_objects",
+    "categories": ["tire", "bottle", "discarded_object"],
+    "environmental_condition": "Objeto en desuso que puede retener agua",
+    "preventive_recommendation": "Si el objeto está en desuso y puede juntar agua, retíralo.",
+    "source_id": "minsa_prevencion_hogar",
+    "source_institution": "Ministerio de Salud del Perú",
+    "source_url": "https://www.gob.pe/institucion/minsa/noticias/1341720-como-prevenir-en-el-hogar-la-aparicion-del-zancudo-que-transmite-el-dengue",
+    "publication_date": null,
+    "accessed_at": "2026-12-12",
+    "limitations": "Confirma que esté en desuso antes de retirarlo."
+  },
+  {
+    "knowledge_id": "vase_damp_sand",
+    "categories": ["vase"],
+    "environmental_condition": "Florero que contiene agua",
+    "preventive_recommendation": "Si el florero contiene agua, puedes sustituirla por arena húmeda.",
+    "source_id": "minsa_criaderos",
+    "source_institution": "Ministerio de Salud del Perú",
+    "source_url": "https://www.gob.pe/21594-dengue-que-son-los-criaderos",
+    "publication_date": null,
+    "accessed_at": "2026-12-12",
+    "limitations": "Aplica a floreros cuyo uso permite la arena húmeda."
+  },
+  {
+    "knowledge_id": "review_accumulation",
+    "categories": ["standing_water", "flowerpot", "other"],
+    "environmental_condition": "Acumulación de agua visible o por revisar",
+    "preventive_recommendation": "Revisa el lugar y vacía los recipientes en desuso que acumulen agua. Lava y escobilla los recipientes reutilizables cuando corresponda.",
+    "source_id": "minsa_prevencion_hogar",
+    "source_institution": "Ministerio de Salud del Perú",
+    "source_url": "https://www.gob.pe/institucion/minsa/noticias/1341720-como-prevenir-en-el-hogar-la-aparicion-del-zancudo-que-transmite-el-dengue",
+    "publication_date": null,
+    "accessed_at": "2026-12-12",
+    "limitations": "Es una orientación general para recipientes domésticos. No prescribe cómo intervenir desagües, canaletas en altura ni zonas inundadas."
+  },
+  {
+    "knowledge_id": "wash_animal_container",
+    "categories": ["animal_water_container"],
+    "environmental_condition": "Bebedero de mascotas que contiene agua",
+    "preventive_recommendation": "Lava y escobilla el bebedero. Si está vacío y guardado, colócalo boca abajo.",
+    "source_id": "digesa_dengue_lluvias",
+    "source_institution": "DIGESA, Ministerio de Salud del Perú",
+    "source_url": "https://www.digesa.minsa.gob.pe/Boletines/agua/CARTILLA_DENGUE.pdf",
+    "publication_date": null,
+    "accessed_at": "2026-12-12",
+    "limitations": "Voltea únicamente el recipiente que esté fuera de uso."
+  },
+  {
+    "knowledge_id": "clear_gutters",
+    "categories": ["gutter"],
+    "environmental_condition": "Posible acumulación de agua en una canaleta",
+    "preventive_recommendation": "Pide una limpieza de la canaleta si el agua queda retenida y la tarea puede hacerse con seguridad.",
+    "source_id": "digesa_dengue_lluvias",
+    "source_institution": "DIGESA, Ministerio de Salud del Perú",
+    "source_url": "https://www.digesa.minsa.gob.pe/Boletines/agua/CARTILLA_DENGUE.pdf",
+    "publication_date": null,
+    "accessed_at": "2026-12-12",
+    "limitations": "No acceder a techos ni realizar trabajos en altura sin un procedimiento seguro."
+  },
+  {
+    "knowledge_id": "clear_drainage",
+    "categories": ["drainage"],
+    "environmental_condition": "Agua acumulada cerca de un desagüe doméstico",
+    "preventive_recommendation": "Mantén despejada el área accesible alrededor del desagüe doméstico.",
+    "source_id": "ops_rotadengue",
+    "source_institution": "Organización Panamericana de la Salud",
+    "source_url": "https://www.paho.org/sites/default/files/2024-01/rotafolio-dengue.pdf",
+    "publication_date": null,
+    "accessed_at": "2026-12-12",
+    "limitations": "Evita manipular redes públicas o desagües con aguas residuales."
+  }
+]
